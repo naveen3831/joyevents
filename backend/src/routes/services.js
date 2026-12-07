@@ -2,6 +2,7 @@ import { Router } from "express";
 import Service from "../models/Service.js";
 import Booking from "../models/Booking.js";
 import { verifyToken, requireRole } from "../middleware/auth.js";
+import { escapeRegex } from "../middleware/security.js";
 import { upload } from "../utils/upload.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
 
@@ -12,7 +13,7 @@ router.get("/", async (req, res) => {
   try {
     const filter = {};
     if (req.query.category && req.query.category.trim().toLowerCase() !== "all") {
-      filter.category = { $regex: new RegExp(`^${req.query.category.trim()}$`, "i") };
+      filter.category = { $regex: new RegExp(`^${escapeRegex(req.query.category.trim())}$`, "i") };
     }
     const services = await Service.find(filter).populate("createdBy", "name email").sort({ createdAt: -1 });
 

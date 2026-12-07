@@ -58,7 +58,9 @@ export async function apiGetMe(token) {
     });
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err?.error || "Failed to fetch profile");
+        const error = new Error(err?.error || "Failed to fetch profile");
+        error.status = res.status;
+        throw error;
     }
     const data = await res.json();
     return data.user || data;

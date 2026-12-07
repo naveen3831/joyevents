@@ -62,8 +62,11 @@ class ApiConfig {
     await _storage.delete(key: keyCustomIp);
   }
 
-  /// Active Base URL for API requests. Defaults to Live Cloud Server so it works on any network.
+  /// Active Base URL for API requests. Always uses HTTPS production server in release builds.
   static String get baseUrl {
+    if (kReleaseMode) {
+      return prodBaseUrl;
+    }
     if (_overrideBaseUrl.isNotEmpty) {
       return _overrideBaseUrl;
     }
@@ -71,6 +74,7 @@ class ApiConfig {
   }
 
   static set baseUrl(String value) {
+    if (kReleaseMode) return;
     final normalized = normalizeUrl(value);
     if (normalized == prodBaseUrl) {
       _overrideBaseUrl = '';

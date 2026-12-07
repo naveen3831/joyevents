@@ -1607,76 +1607,6 @@ router.patch("/:id/reject", verifyToken, requireRole("merchant", "admin"), async
   }
 });
 
-// Admin/Merchant: approve booking (generate ticket)
-router.patch("/:id/approve", verifyToken, async (req, res) => {
-  try {
-    const isAdmin = req.user.role === "admin";
-    const booking = await Booking.findById(req.params.id);
-
-    if (!booking) return res.status(404).json({ error: "Booking not found" });
-
-    // Check authorization
-    if (!isAdmin && booking.assignedTo?.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: "Not authorized to approve this booking" });
-    }
-
-    // Update booking to confirmed status
-    const updatedBooking = await Booking.findByIdAndUpdate(
-      req.params.id,
-      {
-        status: "confirmed",
-        approvedAt: new Date(),
-        approvedBy: req.user._id
-      },
-      { new: true }
-    )
-      .populate("customer", "name email")
-      .populate("event", "title datetime location")
-      .populate("assignedTo", "name email");
-
-    res.json({ booking: updatedBooking });
-  } catch {
-    res.status(500).json({ error: "Server error" });
-  }
-});
-
-// Admin/Merchant: reject booking
-router.patch("/:id/reject", verifyToken, async (req, res) => {
-  try {
-    const isAdmin = req.user.role === "admin";
-    const booking = await Booking.findById(req.params.id);
-
-    if (!booking) return res.status(404).json({ error: "Booking not found" });
-
-    // Check authorization
-    if (!isAdmin && booking.assignedTo?.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ error: "Not authorized to reject this booking" });
-    }
-
-    // Update booking to rejected status with refund
-    const updatedBooking = await Booking.findByIdAndUpdate(
-      req.params.id,
-      {
-        status: "cancelled",
-        paymentStatus: "refunded",
-        rejectedAt: new Date(),
-        rejectedBy: req.user._id,
-        rejectionReason: req.body.reason || ""
-      },
-      { new: true }
-    )
-      .populate("customer", "name email")
-      .populate("assignedTo", "name email");
-
-    // Decrement ticket sold count if this was a ticketed event booking
-    await decrementEventTickets(booking);
-
-    res.json({ booking: updatedBooking });
-  } catch {
-    res.status(500).json({ error: "Server error" });
-  }
-});
-
 // Admin: refund payment (simple status update)
 router.patch("/:id/refund", verifyToken, requireRole("admin"), async (req, res) => {
   try {
@@ -2157,8 +2087,8 @@ router.post("/:id/approve-cancel", verifyToken, async (req, res) => {
     );
 
     res.json({ success: true, booking });
-  } catch (error) {
-    res.status(500).json({ error: "Server error", details: error.message });
+  } catch {
+    res.status(500).json({ error: "Server error" });
   }
 });
 
@@ -2193,8 +2123,8 @@ router.post("/:id/reject-cancel", verifyToken, async (req, res) => {
     );
 
     res.json({ success: true, booking });
-  } catch (error) {
-    res.status(500).json({ error: "Server error", details: error.message });
+  } catch {
+    res.status(500).json({ error: "Server error" });
   }
 });
 
@@ -2228,8 +2158,8 @@ router.post("/:id/accept-cancellation-fee", verifyToken, async (req, res) => {
     }
 
     res.json({ success: true, booking });
-  } catch (error) {
-    res.status(500).json({ error: "Server error", details: error.message });
+  } catch {
+    res.status(500).json({ error: "Server error" });
   }
 });
 

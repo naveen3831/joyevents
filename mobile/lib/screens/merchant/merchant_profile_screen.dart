@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+
 import '../../config/app_theme.dart';
 import '../../services/auth_service.dart';
 
@@ -30,8 +32,20 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Text(
+          'Logout',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          'Are you sure you want to logout?',
+          style: GoogleFonts.poppins(
+            fontSize: 13.5,
+            color: AppTheme.subtitleColor,
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, false),
@@ -52,8 +66,6 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
       setState(() => _isLoggingOut = true);
       try {
         await context.read<AuthService>().logout();
-        // GoRouter's refreshListenable will automatically redirect to /login
-        // and clear the authenticated route stack.
       } catch (e) {
         if (mounted) {
           setState(() => _isLoggingOut = false);
@@ -75,200 +87,254 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: Text(
+          'Profile',
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.textColor,
+          ),
+        ),
         backgroundColor: Colors.white,
+        elevation: 0,
         automaticallyImplyLeading: false,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: AppTheme.borderColor.withValues(alpha: 0.7),
+          ),
+        ),
       ),
       body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header card
+            // ── CLEAN PROFILE SUMMARY CARD ─────────────────────────────────
             Container(
               width: double.infinity,
-              margin: const EdgeInsets.all(16),
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                gradient: AppTheme.gradientPrimaryDiagonal,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: AppTheme.glowShadow,
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: AppTheme.borderColor.withValues(alpha: 0.8),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF060B28).withValues(alpha: 0.04),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-              child: Column(
+              child: Row(
                 children: [
                   Container(
-                    width: 72,
-                    height: 72,
+                    width: 64,
+                    height: 64,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: const Color(0xFFEDE9FE),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppTheme.primaryColor.withValues(alpha: 0.25),
+                        width: 1.5,
+                      ),
                     ),
                     child: Center(
                       child: Text(
                         name.isNotEmpty ? name[0].toUpperCase() : 'M',
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                        style: GoogleFonts.poppins(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.primaryColor,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    email,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.white.withOpacity(0.8),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      '✦ Merchant Account',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textColor,
+                          ),
+                        ),
+                        if (email.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12.5,
+                              color: AppTheme.subtitleColor,
+                            ),
+                          ),
+                        ],
+                        if (phone.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            phone,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: AppTheme.subtitleColor,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEDE9FE),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            'Merchant Account',
+                            style: GoogleFonts.poppins(
+                              color: AppTheme.primaryColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
 
-            // Info section
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                children: [
-                  _SectionCard(
-                    title: 'Account',
-                    items: [
-                      if (phone.isNotEmpty)
-                        _ProfileTile(
-                          icon: Icons.phone_outlined,
-                          label: 'Phone',
-                          value: phone,
-                        ),
-                      _ProfileTile(
-                        icon: Icons.email_outlined,
-                        label: 'Email',
-                        value: email,
-                      ),
-                      _ProfileTile(
-                        icon: Icons.badge_outlined,
-                        label: 'Role',
-                        value: 'Merchant',
-                      ),
-                    ],
+            const SizedBox(height: 22),
+
+            // ── BUSINESS & QUICK LINKS ─────────────────────────────────────
+            const _SectionLabel('Business'),
+            const SizedBox(height: 10),
+            _MenuCard(
+              children: [
+                _ActionTile(
+                  icon: Icons.confirmation_number_outlined,
+                  label: 'Upgrade Listing Slots',
+                  onTap: () => context.push('/merchant/upgrade-slots'),
+                ),
+                const _MenuDivider(),
+                _ActionTile(
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: 'Earnings & Wallet',
+                  onTap: () => context.push('/merchant/wallet'),
+                ),
+                const _MenuDivider(),
+                _ActionTile(
+                  icon: Icons.message_outlined,
+                  label: 'Messages',
+                  onTap: () => context.push('/merchant/messages'),
+                ),
+                const _MenuDivider(),
+                _ActionTile(
+                  icon: Icons.notifications_none_rounded,
+                  label: 'Notifications',
+                  onTap: () => context.push('/merchant/notifications'),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 22),
+
+            // ── ACCOUNT SETTINGS ───────────────────────────────────────────
+            const _SectionLabel('Account Settings'),
+            const SizedBox(height: 10),
+            _MenuCard(
+              children: [
+                _ActionTile(
+                  icon: Icons.person_outline_rounded,
+                  label: 'Edit Profile',
+                  onTap: () => context.push('/customer/edit-profile'),
+                ),
+                const _MenuDivider(),
+                _ActionTile(
+                  icon: Icons.lock_outline_rounded,
+                  label: 'Change Password',
+                  onTap: () => context.push('/customer/change-password'),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 22),
+
+            // ── LEGAL & GOVERNANCE ─────────────────────────────────────────
+            const _SectionLabel('Legal & Governance'),
+            const SizedBox(height: 10),
+            _MenuCard(
+              children: [
+                _ActionTile(
+                  icon: Icons.gavel_rounded,
+                  label: 'Terms & Conditions',
+                  onTap: () => context.push('/terms'),
+                ),
+                const _MenuDivider(),
+                _ActionTile(
+                  icon: Icons.shield_outlined,
+                  label: 'Privacy Policy',
+                  onTap: () => context.push('/privacy'),
+                ),
+                const _MenuDivider(),
+                _ActionTile(
+                  icon: Icons.delete_forever_rounded,
+                  label: 'Delete Account',
+                  isDestructive: true,
+                  onTap: () => context.push('/account-deletion'),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 22),
+
+            // ── LOGOUT BUTTON ──────────────────────────────────────────────
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton.icon(
+                onPressed: _isLoggingOut ? null : _handleLogout,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.errorColor,
+                  backgroundColor: Colors.white,
+                  side: BorderSide(
+                    color: AppTheme.errorColor.withValues(alpha: 0.35),
                   ),
-                  const SizedBox(height: 12),
-                  _SectionCard(
-                    title: 'Quick Links',
-                    items: [
-                      _ActionTile(
-                        icon: Icons.confirmation_number_outlined,
-                        label: 'Upgrade Listing Slots',
-                        onTap: () => context.push('/merchant/upgrade-slots'),
-                      ),
-                      _ActionTile(
-                        icon: Icons.account_balance_wallet_outlined,
-                        label: 'Earnings & Wallet',
-                        onTap: () => context.push('/merchant/wallet'),
-                      ),
-                      _ActionTile(
-                        icon: Icons.message_outlined,
-                        label: 'Messages',
-                        onTap: () => context.push('/merchant/messages'),
-                      ),
-                      _ActionTile(
-                        icon: Icons.notifications_outlined,
-                        label: 'Notifications',
-                        onTap: () => context.push('/merchant/notifications'),
-                      ),
-                    ],
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  const SizedBox(height: 12),
-                  _SectionCard(
-                    title: 'Account Settings',
-                    items: [
-                      _ActionTile(
-                        icon: Icons.edit_outlined,
-                        label: 'Edit Profile',
-                        onTap: () => context.push('/customer/edit-profile'),
-                      ),
-                      _ActionTile(
-                        icon: Icons.lock_outline_rounded,
-                        label: 'Change Password',
-                        onTap: () => context.push('/customer/change-password'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _SectionCard(
-                    title: 'Legal & Governance',
-                    items: [
-                      _ActionTile(
-                        icon: Icons.gavel_rounded,
-                        label: 'Terms & Conditions',
-                        onTap: () => context.push('/terms'),
-                      ),
-                      _ActionTile(
-                        icon: Icons.shield_outlined,
-                        label: 'Privacy Policy',
-                        onTap: () => context.push('/privacy'),
-                      ),
-                      _ActionTile(
-                        icon: Icons.delete_forever_rounded,
-                        label: 'Delete Account',
-                        onTap: () => context.push('/account-deletion'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  // Logout
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppTheme.errorColor.withOpacity(0.3)),
-                    ),
-                    child: ListTile(
-                      leading: _isLoggingOut
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppTheme.errorColor,
-                              ),
-                            )
-                          : const Icon(Icons.logout_rounded, color: AppTheme.errorColor),
-                      title: Text(
-                        _isLoggingOut ? 'Logging out...' : 'Logout',
-                        style: const TextStyle(
+                ),
+                icon: _isLoggingOut
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
                           color: AppTheme.errorColor,
-                          fontWeight: FontWeight.w600,
                         ),
-                      ),
-                      enabled: !_isLoggingOut,
-                      onTap: _isLoggingOut ? null : _handleLogout,
-                    ),
+                      )
+                    : const Icon(Icons.logout_rounded, size: 20),
+                label: Text(
+                  _isLoggingOut ? 'Logging out...' : 'Logout',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(height: 32),
-                ],
+                ),
               ),
             ),
           ],
@@ -278,67 +344,79 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  final String title;
-  final List<Widget> items;
+class _SectionLabel extends StatelessWidget {
+  final String text;
 
-  const _SectionCard({required this.title, required this.items});
+  const _SectionLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 3.5,
+          height: 16,
+          decoration: BoxDecoration(
+            color: AppTheme.primaryColor,
+            borderRadius: BorderRadius.circular(99),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          text,
+          style: GoogleFonts.poppins(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.textColor,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MenuCard extends StatelessWidget {
+  final List<Widget> children;
+
+  const _MenuCard({required this.children});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.borderColor),
-        boxShadow: AppTheme.cardShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.subtitleColor,
-                letterSpacing: 0.5,
-              ),
-            ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF060B28).withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
-          const Divider(height: 1),
-          ...items,
         ],
+      ),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: AppTheme.borderColor.withValues(alpha: 0.8),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: children),
       ),
     );
   }
 }
 
-class _ProfileTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _ProfileTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+class _MenuDivider extends StatelessWidget {
+  const _MenuDivider();
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon, color: AppTheme.primaryColor, size: 20),
-      title: Text(label,
-          style: const TextStyle(fontSize: 12, color: AppTheme.subtitleColor)),
-      subtitle: Text(value,
-          style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textColor)),
-      dense: true,
+    return const Divider(
+      height: 1,
+      indent: 64,
+      color: AppTheme.borderColor,
     );
   }
 }
@@ -347,25 +425,47 @@ class _ActionTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool isDestructive;
 
   const _ActionTile({
     required this.icon,
     required this.label,
     required this.onTap,
+    this.isDestructive = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final fg = isDestructive ? AppTheme.errorColor : AppTheme.primaryColor;
+    final bg = isDestructive
+        ? AppTheme.errorColor.withValues(alpha: 0.09)
+        : const Color(0xFFEDE9FE);
+
     return ListTile(
-      leading: Icon(icon, color: AppTheme.primaryColor, size: 20),
-      title: Text(label,
-          style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textColor)),
-      trailing: const Icon(Icons.chevron_right, color: AppTheme.subtitleColor),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Icon(icon, color: fg, size: 20),
+      ),
+      title: Text(
+        label,
+        style: GoogleFonts.poppins(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: isDestructive ? AppTheme.errorColor : AppTheme.textColor,
+        ),
+      ),
+      trailing: Icon(
+        Icons.chevron_right_rounded,
+        size: 20,
+        color: isDestructive ? AppTheme.errorColor : AppTheme.subtitleColor,
+      ),
       onTap: onTap,
-      dense: true,
     );
   }
 }

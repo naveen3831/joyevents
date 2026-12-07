@@ -54,27 +54,34 @@ function toSafeUser(user) {
 
 export const register = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body || {};
-    if (!name || !email || !password) {
+    const { name, email, password } = req.body || {};
+    if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string") {
+      return badRequest(res, "name, email, and password are required");
+    }
+    if (!name.trim() || !email.trim() || !password) {
       return badRequest(res, "name, email, and password are required");
     }
     const signupErr = validateSignupForm(email, password, { name });
     if (signupErr) return badRequest(res, signupErr);
     const normalizedEmail = normalizeEmail(email);
-    // Only allow standard users to register publicly
+    // Only allow standard users to register publicly (never trust client-supplied role)
     const userRole = "user";
     const existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
       return res.status(409).json({ error: "Email already registered" });
     }
-    const passwordHash = await bcrypt.hash(password, 10);
-    const user = await User.create({ name, email: normalizedEmail, passwordHash, role: userRole });
-    const safeUser = toSafeUser(user);
-    let token;
     const secret = process.env.JWT_SECRET;
-    if (secret) {
-      token = jwt.sign({ sub: user._id.toString(), email: user.email, role: user.role }, secret, { expiresIn: "7d" });
+    if (!secret) {
+      return res.status(500).json({ error: "Authentication service misconfigured" });
     }
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = await User.create({ name: name.trim(), email: normalizedEmail, passwordHash, role: userRole });
+    const safeUser = toSafeUser(user);
+    const token = jwt.sign(
+      { sub: user._id.toString(), role: user.role },
+      secret,
+      { algorithm: "HS256", expiresIn: "7d" }
+    );
     return res.status(201).json({ user: safeUser, token });
   } catch (err) {
     return res.status(500).json({ error: "Registration failed" });
@@ -84,7 +91,7 @@ export const register = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body || {};
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
       return badRequest(res, "email and password are required");
     }
     const loginErr = validateLoginForm(email, password);
@@ -92,21 +99,26 @@ export const login = async (req, res) => {
     const normalizedEmail = normalizeEmail(email);
     const user = await User.findOne({ email: normalizedEmail });
     if (!user) {
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res.status(401).json({ error: "Invalid email or password." });
     }
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
-      return res.status(401).json({ error: "Invalid credentials" });
+      console.warn(`[AUTH AUDIT] Failed login attempt for user=${user._id}`);
+      return res.status(401).json({ error: "Invalid email or password." });
     }
     if (user.status === "deactivated") {
       return res.status(403).json({ error: "Your account has been deactivated. Please contact the administrator." });
     }
-    const safeUser = toSafeUser(user);
-    let token;
     const secret = process.env.JWT_SECRET;
-    if (secret) {
-      token = jwt.sign({ sub: user._id.toString(), email: user.email, role: user.role }, secret, { expiresIn: "7d" });
+    if (!secret) {
+      return res.status(500).json({ error: "Authentication service misconfigured" });
     }
+    const safeUser = toSafeUser(user);
+    const token = jwt.sign(
+      { sub: user._id.toString(), role: user.role },
+      secret,
+      { algorithm: "HS256", expiresIn: "7d" }
+    );
     return res.json({ user: safeUser, token });
   } catch (err) {
     return res.status(500).json({ error: "Login failed" });
@@ -219,14 +231,24 @@ export const updateUser = async (req, res) => {
 
     const { name, email, role, status } = req.body || {};
     const updates = {};
-    if (name) updates.name = name;
-    if (email) {
+    if (typeof name === "string" && name.trim()) updates.name = name.trim();
+    if (typeof email === "string" && email.trim()) {
       const emailErr = validateEmail(email);
       if (emailErr) return badRequest(res, emailErr);
       updates.email = normalizeEmail(email);
     }
-    if (role) updates.role = role;
-    if (status) updates.status = status;
+    if (role !== undefined) {
+      if (!["user", "merchant"].includes(role)) {
+        return badRequest(res, "Invalid role assignment");
+      }
+      updates.role = role;
+    }
+    if (status !== undefined) {
+      if (!["active", "deactivated"].includes(status)) {
+        return badRequest(res, "Invalid account status");
+      }
+      updates.status = status;
+    }
 
     const user = await User.findByIdAndUpdate(req.params.id, updates, { new: true }).select("-passwordHash");
     res.json({ user: toSafeUser(user) });
@@ -397,26 +419,27 @@ export const profileTest = (req, res) => {
 export const forgotPassword = async (req, res) => {
   try {
     const { email, redirect } = req.body || {};
-    if (!email) return badRequest(res, "Email is required");
+    if (typeof email !== "string" || !email.trim()) {
+      return badRequest(res, "Email is required");
+    }
     const emailErr = validateEmail(email);
     if (emailErr) return badRequest(res, emailErr);
     const normalizedEmail = normalizeEmail(email);
 
-    const user = await User.findOne({
-      email: { $regex: new RegExp(`^${normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") },
-    });
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user) {
       return res.json({ message: "If that email exists, a reset link has been sent." });
     }
 
     const token = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const resetExpires = new Date(Date.now() + 60 * 60 * 1000);
 
     await User.updateOne(
       { _id: user._id },
       {
         $set: {
-          resetPasswordToken: token,
+          resetPasswordToken: tokenHash,
           resetPasswordExpires: resetExpires,
         },
       }
@@ -470,17 +493,20 @@ export const forgotPassword = async (req, res) => {
 export const resetPassword = async (req, res) => {
   try {
     const { token, newPassword } = req.body || {};
-    if (!token || !newPassword) return badRequest(res, "Token and new password are required");
+    if (typeof token !== "string" || typeof newPassword !== "string" || !token.trim() || !newPassword) {
+      return badRequest(res, "Token and new password are required");
+    }
     const pwdErr = validateNewPasswordForm(newPassword);
     if (pwdErr) return badRequest(res, pwdErr);
 
+    const tokenHash = crypto.createHash("sha256").update(token.trim()).digest("hex");
     const user = await User.findOne({
-      resetPasswordToken: token,
+      resetPasswordToken: tokenHash,
       resetPasswordExpires: { $gt: Date.now() },
     });
     if (!user) return res.status(400).json({ error: "Reset link is invalid or has expired" });
 
-    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.passwordHash = await bcrypt.hash(newPassword, 12);
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
     await user.save();

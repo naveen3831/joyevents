@@ -142,6 +142,13 @@ export async function sendPushNotificationToUser(userId, { title, body, data = {
         body,
       },
       data: stringifiedData,
+      android: {
+        priority: "high",
+        notification: {
+          channelId: "joyevents_high_importance",
+          sound: "default",
+        },
+      },
       tokens: validTokens,
     };
 
@@ -153,6 +160,7 @@ export async function sendPushNotificationToUser(userId, { title, body, data = {
     response.responses.forEach((resp, idx) => {
       if (!resp.success) {
         const errCode = resp.error?.code;
+        console.warn(`[FCM] Token #${idx} failed (${errCode}): ${resp.error?.message}`);
         if (
           errCode === "messaging/invalid-registration-token" ||
           errCode === "messaging/registration-token-not-registered"

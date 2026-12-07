@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../services/auth_service.dart';
 import '../screens/splash/splash_screen.dart';
+import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
@@ -65,6 +66,8 @@ class AppRoutes {
       redirect: (BuildContext context, GoRouterState state) {
         final isLoading = authService.isLoading;
         final isLoggedIn = authService.isAuthenticated;
+        final isGuest = authService.isGuest;
+        final hasSeenOnboarding = authService.hasSeenOnboarding;
         final user = authService.currentUser;
         final isMerchant = user?.isMerchant ?? false;
         final isCustomer = user?.isCustomer ?? false;
@@ -72,6 +75,7 @@ class AppRoutes {
 
         final location = state.matchedLocation;
         final isSplash = location == '/splash';
+        final isOnboarding = location == '/onboarding';
         final isAuthRoute = location == '/login' ||
             location == '/register' ||
             location == '/forgot-password';
@@ -90,8 +94,39 @@ class AppRoutes {
           return null;
         }
 
-        if (!isLoggedIn) {
+        if (!isLoggedIn && !isGuest) {
+          if (!hasSeenOnboarding) {
+            return isOnboarding ? null : '/onboarding';
+          }
           return isAuthRoute ? null : '/login';
+        }
+
+        if (isGuest && !isLoggedIn) {
+          if (isSplash || isOnboarding) {
+            return '/customer/home';
+          }
+          if (isAuthRoute) {
+            return null;
+          }
+          if (location.startsWith('/merchant/')) {
+            return '/customer/home';
+          }
+          const guestProtectedRoutes = {
+            '/customer/cart',
+            '/customer/checkout',
+            '/customer/wallet',
+            '/customer/messages',
+            '/customer/chat-details',
+            '/customer/notifications',
+            '/customer/favorites',
+            '/customer/edit-profile',
+            '/customer/change-password',
+          };
+          if (guestProtectedRoutes.contains(location) ||
+              location.startsWith('/customer/booking-details/')) {
+            return '/login';
+          }
+          return null;
         }
 
         // Merchant onboarding enforcement
@@ -104,8 +139,8 @@ class AppRoutes {
           }
         }
 
-        // Role-based redirect from splash / auth screens
-        if (isSplash || isAuthRoute) {
+        // Role-based redirect from splash / onboarding / auth screens
+        if (isSplash || isOnboarding || isAuthRoute) {
           return isMerchant ? '/merchant/dashboard' : '/customer/home';
         }
 
@@ -130,6 +165,10 @@ class AppRoutes {
         GoRoute(
           path: '/splash',
           builder: (context, state) => const SplashScreen(),
+        ),
+        GoRoute(
+          path: '/onboarding',
+          builder: (context, state) => const OnboardingScreen(),
         ),
         GoRoute(
           path: '/login',

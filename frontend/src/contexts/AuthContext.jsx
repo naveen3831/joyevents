@@ -106,7 +106,9 @@ export const AuthProvider = ({ children }) => {
                 }
             })
             .catch((err) => {
-                console.warn("Failed to hydrate user profile:", err);
+                if (isMounted && (err?.status === 401 || err?.status === 403 || err?.message === "Unauthorized")) {
+                    setIsLoggedIn(false);
+                }
             });
 
         return () => {

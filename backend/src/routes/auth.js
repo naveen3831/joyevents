@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { verifyToken, requireRole } from "../middleware/auth.js";
+import { authLoginLimiter, authSensitiveLimiter } from "../middleware/security.js";
 import * as authController from "../controllers/authController.js";
 import User from "../models/User.js";
 import Withdrawal from "../models/Withdrawal.js";
@@ -10,8 +11,8 @@ import { upload } from "../utils/upload.js";
 
 const router = Router();
 
-router.post("/register", authController.register);
-router.post("/login", authController.login);
+router.post("/register", authSensitiveLimiter, authController.register);
+router.post("/login", authLoginLimiter, authController.login);
 router.get("/me", verifyToken, authController.getMe);
 router.get("/verify", verifyToken, authController.verify);
 router.post("/users", verifyToken, requireRole("admin"), authController.createUser);
@@ -24,12 +25,12 @@ router.patch("/profile", verifyToken, upload.single("avatar"), authController.up
 router.delete("/users/:id", verifyToken, requireRole("admin"), authController.deleteUser);
 router.delete("/me", verifyToken, authController.deleteSelfAccount);
 router.post("/delete-account", verifyToken, authController.deleteSelfAccount);
-router.post("/change-password", verifyToken, authController.changePassword);
+router.post("/change-password", verifyToken, authSensitiveLimiter, authController.changePassword);
 router.patch("/admin/reset-password/:userId", verifyToken, requireRole("admin"), authController.adminResetPassword);
 router.get("/test", authController.test);
 router.get("/profile-test", authController.profileTest);
-router.post("/forgot-password", authController.forgotPassword);
-router.post("/reset-password", authController.resetPassword);
+router.post("/forgot-password", authSensitiveLimiter, authController.forgotPassword);
+router.post("/reset-password", authSensitiveLimiter, authController.resetPassword);
 
 router.post("/withdraw", verifyToken, async (req, res) => {
   try {

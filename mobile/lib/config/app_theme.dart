@@ -17,8 +17,8 @@ class AppTheme {
   /// hsl(347 100% 71%) = #FF6B8B — pink accent
   static const Color accentColor = Color(0xFFFF6B8B);
 
-  /// hsl(220 45% 98%) = #F5F7FD — light lavender page background
-  static const Color backgroundColor = Color(0xFFF5F7FD);
+  /// #F8F8FC — soft lavender-white page background
+  static const Color backgroundColor = Color(0xFFF8F8FC);
 
   /// Pure white card surface
   static const Color cardColor = Colors.white;

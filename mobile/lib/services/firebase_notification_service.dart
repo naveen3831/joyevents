@@ -110,6 +110,15 @@ class FirebaseNotificationService {
 
   /// Register current device FCM token with Node.js backend
   Future<void> registerTokenWithBackend() async {
+    if (_fcmToken == null || _fcmToken!.isEmpty) {
+      try {
+        _fcmToken = await FirebaseMessaging.instance.getToken();
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('[FCM TOKEN RETRY WARNING] Could not retrieve token: $e');
+        }
+      }
+    }
     if (_fcmToken == null || _fcmToken!.isEmpty) return;
 
     try {

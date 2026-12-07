@@ -4,18 +4,7 @@ import '../config/api_config.dart';
 import '../config/app_theme.dart';
 import '../models/booking_model.dart';
 
-/// Modern compact horizontal booking card for Eventoza / JoyEvents mobile app.
-///
-/// Layout Structure:
-///   ┌─────────────────────────────────────┐
-///   │ ┌──────────┐  [Event]     Confirmed │
-///   │ │          │                        │
-///   │ │  IMAGE   │  Birthday              │
-///   │ │          │  🎟 TKT-178877...      │
-///   │ └──────────┘                        │
-///   │                                     │
-///   │ Total ₹10,000         View Details →│
-///   └─────────────────────────────────────┘
+/// Compact horizontal booking card matching the My Bookings reference layout.
 class BookingCard extends StatelessWidget {
   final BookingModel booking;
   final VoidCallback onTap;
@@ -26,116 +15,26 @@ class BookingCard extends StatelessWidget {
     required this.onTap,
   });
 
-  /// Dynamically formats date & time.
-  /// Returns null if neither date nor time is valid.
-  String? _getFormattedDateTime() {
+  String _getFormattedDate() {
     final d = booking.date.trim();
-    final t = booking.time.trim();
-
-    final hasDate =
-        d.isNotEmpty && d.toLowerCase() != 'null' && d.toLowerCase() != 'n/a';
-    final hasTime =
-        t.isNotEmpty && t.toLowerCase() != 'null' && t.toLowerCase() != 'n/a';
-
-    if (!hasDate && !hasTime) return null;
-
-    String formattedDate = '';
-    if (hasDate) {
-      if (d.contains('T')) {
-        try {
-          final dt = DateTime.parse(d);
-          final months = [
-            'Jan',
-            'Feb',
-            'Mar',
-            'Apr',
-            'May',
-            'Jun',
-            'Jul',
-            'Aug',
-            'Sep',
-            'Oct',
-            'Nov',
-            'Dec'
-          ];
-          formattedDate = '${dt.day} ${months[dt.month - 1]} ${dt.year}';
-        } catch (_) {
-          formattedDate = d;
-        }
-      } else {
-        formattedDate = d;
+    if (d.isEmpty || d.toLowerCase() == 'null' || d.toLowerCase() == 'n/a') {
+      return 'Schedule TBD';
+    }
+    if (d.contains('T')) {
+      try {
+        final dt = DateTime.parse(d);
+        const months = [
+          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        ];
+        return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+      } catch (_) {
+        return d.split('T').first;
       }
     }
-
-    if (hasDate && hasTime) {
-      return '$formattedDate • $t';
-    } else if (hasDate) {
-      return formattedDate;
-    } else {
-      return t;
-    }
+    return d;
   }
 
-  /// Builds a dynamic, truncated Ticket / Reference ID row.
-  Widget? _buildIdentifierRow() {
-    final tId = booking.ticketId?.trim();
-    final hasTicket = tId != null &&
-        tId.isNotEmpty &&
-        tId.toLowerCase() != 'null' &&
-        tId.toLowerCase() != 'n/a';
-
-    final bId = booking.id.trim();
-    final hasBookingId = bId.isNotEmpty &&
-        bId.toLowerCase() != 'null' &&
-        bId.toLowerCase() != 'n/a';
-
-    if (!hasTicket && !hasBookingId) return null;
-
-    String text;
-    IconData iconData;
-
-    if (hasTicket) {
-      iconData = Icons.confirmation_number_outlined;
-      String displayTkt = tId;
-      if (displayTkt.length > 20) {
-        displayTkt = '${displayTkt.substring(0, 17)}...';
-      }
-      text = displayTkt.startsWith('TKT-') ? displayTkt : 'TKT-$displayTkt';
-    } else {
-      iconData = Icons.receipt_long_outlined;
-      String displayRef = bId;
-      if (displayRef.length > 14) {
-        displayRef = '${displayRef.substring(0, 10)}...';
-      }
-      text = 'Booking #$displayRef';
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          iconData,
-          size: 13,
-          color: AppTheme.subtitleColor,
-        ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              color: AppTheme.subtitleColor,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Formats currency e.g. 10000 -> 10,000
   String _formatCurrency(double price) {
     final numStr = price.toStringAsFixed(0);
     final RegExp reg = RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))');
@@ -144,53 +43,56 @@ class BookingCard extends StatelessWidget {
 
   Color _getStatusBgColor(String status) {
     final s = status.toLowerCase();
-    if (s == 'confirmed') return const Color(0xFFDCFCE7); // light green
-    if (s == 'completed') return const Color(0xFFF3E8FF); // light purple
+    if (s == 'confirmed') return const Color(0xFFDCFCE7);
+    if (s == 'completed') return const Color(0xFFEDE9FE);
     if (s == 'pending_approval' ||
         s == 'awaiting_payment' ||
         s == 'pending' ||
         s == 'cancellation_requested') {
-      return const Color(0xFFFEF3C7); // light amber
+      return const Color(0xFFFEF3C7);
     }
-    if (s == 'refunded' || s == 'refund_pending') return const Color(0xFFFCE7F3); // light pink
-    if (s == 'cancelled' || s == 'rejected') return const Color(0xFFFEE2E2); // light red
+    if (s == 'refunded' || s == 'refund_pending') {
+      return const Color(0xFFFCE7F3);
+    }
+    if (s == 'cancelled' || s == 'rejected') return const Color(0xFFFEE2E2);
     return const Color(0xFFF1F5F9);
   }
 
   Color _getStatusFgColor(String status) {
     final s = status.toLowerCase();
-    if (s == 'confirmed') return const Color(0xFF15803D); // dark green
-    if (s == 'completed') return const Color(0xFF7E22CE); // dark purple
+    if (s == 'confirmed') return const Color(0xFF15803D);
+    if (s == 'completed') return AppTheme.primaryColor;
     if (s == 'pending_approval' ||
         s == 'awaiting_payment' ||
         s == 'pending' ||
         s == 'cancellation_requested') {
-      return const Color(0xFFB45309); // dark amber
+      return const Color(0xFFB45309);
     }
-    if (s == 'refunded' || s == 'refund_pending') return const Color(0xFFBE185D); // dark pink
-    if (s == 'cancelled' || s == 'rejected') return const Color(0xFFB91C1C); // dark red
+    if (s == 'refunded' || s == 'refund_pending') {
+      return const Color(0xFFBE185D);
+    }
+    if (s == 'cancelled' || s == 'rejected') return const Color(0xFFB91C1C);
     return AppTheme.subtitleColor;
   }
 
   String _formatStatusLabel(String status) {
-    final s = status.toLowerCase();
-    switch (s) {
+    switch (status.toLowerCase()) {
       case 'confirmed':
         return 'Confirmed';
       case 'completed':
         return 'Completed';
       case 'pending_approval':
-        return 'Pending Approval';
+        return 'Pending';
       case 'awaiting_payment':
-        return 'Awaiting Payment';
+        return 'Pay Now';
       case 'pending':
         return 'Processing';
       case 'cancellation_requested':
-        return 'Cancel Requested';
+        return 'Cancelling';
       case 'refunded':
         return 'Refunded';
       case 'refund_pending':
-        return 'Refund Pending';
+        return 'Refunding';
       case 'cancelled':
         return 'Cancelled';
       case 'rejected':
@@ -201,32 +103,29 @@ class BookingCard extends StatelessWidget {
     }
   }
 
-  /// Builds thumbnail image on the left with consistent dimensions
   Widget _buildThumbnailImage() {
     final resolvedUrl = ApiConfig.resolveImageUrl(booking.image);
 
     return SizedBox(
-      width: 96,
-      height: 100,
+      width: 78,
+      height: 82,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: resolvedUrl.isNotEmpty
             ? Image.network(
                 resolvedUrl,
-                width: 96,
-                height: 100,
+                width: 78,
+                height: 82,
                 fit: BoxFit.cover,
-                errorBuilder: (ctx, err, stack) => _buildFallbackThumbnail(),
-                loadingBuilder: (ctx, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
+                errorBuilder: (_, _, _) => _buildFallbackThumbnail(),
+                loadingBuilder: (_, child, progress) {
+                  if (progress == null) return child;
                   return Container(
-                    width: 96,
-                    height: 100,
-                    color: const Color(0xFFEDF0F9),
+                    color: const Color(0xFFEDE9FE),
                     child: const Center(
                       child: SizedBox(
-                        width: 20,
-                        height: 20,
+                        width: 18,
+                        height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                           color: AppTheme.primaryColor,
@@ -241,46 +140,20 @@ class BookingCard extends StatelessWidget {
     );
   }
 
-  /// Branded fallback thumbnail when image is missing or unavailable
   Widget _buildFallbackThumbnail() {
     return Container(
-      width: 96,
-      height: 100,
+      width: 78,
+      height: 82,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: booking.isEvent
-              ? [const Color(0xFFF5F0FE), const Color(0xFFEDE9FE)]
-              : [const Color(0xFFFDF2F7), const Color(0xFFFCE7F3)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xFFEDE9FE),
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            booking.isEvent
-                ? Icons.confirmation_number_rounded
-                : Icons.design_services_rounded,
-            size: 28,
-            color: booking.isEvent
-                ? AppTheme.primaryColor
-                : AppTheme.accentColor,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            booking.isEvent ? 'EVENT' : 'SERVICE',
-            style: GoogleFonts.poppins(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              color: booking.isEvent
-                  ? AppTheme.primaryColor
-                  : AppTheme.accentColor,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ],
+      child: Icon(
+        booking.isEvent
+            ? Icons.confirmation_number_rounded
+            : Icons.storefront_rounded,
+        size: 26,
+        color: AppTheme.primaryColor,
       ),
     );
   }
@@ -290,230 +163,224 @@ class BookingCard extends StatelessWidget {
     final statusBg = _getStatusBgColor(booking.status);
     final statusFg = _getStatusFgColor(booking.status);
     final statusLabel = _formatStatusLabel(booking.status);
-    final dateTimeStr = _getFormattedDateTime();
-    final identifierWidget = _buildIdentifierRow();
+    final dateStr = _getFormattedDate();
+    final location = booking.customerLocation?.trim();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: const Color(0xFFE2E8F0),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0D1B2E).withOpacity(0.04),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Subtle Accent Line on Left Edge
-                Container(
-                  width: 4,
-                  color: booking.isEvent
-                      ? AppTheme.primaryColor
-                      : AppTheme.accentColor,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AppTheme.borderColor.withValues(alpha: 0.7),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF060B28).withValues(alpha: 0.04),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
+              ],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // 1. Left Square Thumbnail
+                _buildThumbnailImage(),
+                const SizedBox(width: 12),
 
-                // Card Main Content
+                // 2. Middle Details
                 Expanded(
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: onTap,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // ── TOP SECTION: Image (Left) + Details (Right) ──
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEDE9FE),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              booking.isEvent ? 'Event' : 'Service',
+                              style: GoogleFonts.poppins(
+                                color: AppTheme.primaryColor,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusBg,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                // Left Thumbnail Image
-                                _buildThumbnailImage(),
-
-                                const SizedBox(width: 12),
-
-                                // Right Details Column
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      // 1. Badges Row
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          // Type Chip
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 7,
-                                              vertical: 2.5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: booking.isEvent
-                                                  ? const Color(0xFFF5F0FE)
-                                                  : const Color(0xFFFDF2F7),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: Text(
-                                              booking.isEvent
-                                                  ? 'Event'
-                                                  : 'Service',
-                                              style: GoogleFonts.poppins(
-                                                color: booking.isEvent
-                                                    ? AppTheme.primaryColor
-                                                    : AppTheme.accentColor,
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-
-                                          // Status Pill
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: statusBg,
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: Text(
-                                              statusLabel,
-                                              style: GoogleFonts.poppins(
-                                                color: statusFg,
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 6),
-
-                                      // 2. Title (Max 2 lines)
-                                      Text(
-                                        booking.title,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 14.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppTheme.textColor,
-                                          height: 1.2,
-                                        ),
-                                      ),
-
-                                      // 3. Date & Time (Collapses if null)
-                                      if (dateTimeStr != null) ...[
-                                        const SizedBox(height: 4),
-                                        Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.event_outlined,
-                                              size: 13,
-                                              color: AppTheme.subtitleColor,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Expanded(
-                                              child: Text(
-                                                dateTimeStr,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: GoogleFonts.poppins(
-                                                  fontSize: 11.5,
-                                                  color: AppTheme.subtitleColor,
-                                                  fontWeight: FontWeight.w400,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-
-                                      // 4. Ticket / Reference ID (Collapses if null)
-                                      if (identifierWidget != null) ...[
-                                        const SizedBox(height: 4),
-                                        identifierWidget,
-                                      ],
-                                    ],
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 11,
+                                  color: statusFg,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  statusLabel,
+                                  style: GoogleFonts.poppins(
+                                    color: statusFg,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],
                             ),
-
-                            const SizedBox(height: 10),
-
-                            // ── BOTTOM SECTION: Total Amount & View Details ──
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.end,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        booking.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 12,
+                            color: AppTheme.subtitleColor,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              dateStr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: AppTheme.subtitleColor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.confirmation_number_outlined,
+                            size: 12,
+                            color: AppTheme.subtitleColor,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Qty: ${booking.quantity}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: AppTheme.subtitleColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Row(
                               children: [
-                                Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.baseline,
-                                  textBaseline: TextBaseline.alphabetic,
-                                  children: [
-                                    Text(
-                                      'Total ',
+                                if (location != null &&
+                                    location.isNotEmpty) ...[
+                                  const Icon(
+                                    Icons.location_on_outlined,
+                                    size: 12.5,
+                                    color: AppTheme.subtitleColor,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Expanded(
+                                    child: Text(
+                                      location,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.poppins(
                                         fontSize: 11,
-                                        fontWeight: FontWeight.w500,
                                         color: AppTheme.subtitleColor,
                                       ),
                                     ),
-                                    Text(
-                                      '₹${_formatCurrency(booking.price)}',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.textColor,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'View Details',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppTheme.primaryColor,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    const Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 13,
+                                  ),
+                                ] else
+                                  Text(
+                                    '₹${_formatCurrency(booking.price)}',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
                                       color: AppTheme.primaryColor,
                                     ),
-                                  ],
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (location != null && location.isNotEmpty)
+                            Text(
+                              '₹${_formatCurrency(booking.price)}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1EEFA),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'View Details',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.primaryColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 12,
+                                  color: AppTheme.primaryColor,
                                 ),
                               ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ],

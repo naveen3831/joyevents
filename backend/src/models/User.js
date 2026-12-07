@@ -67,4 +67,14 @@ userSchema.pre("save", function setReferralCode(next) {
   next();
 });
 
+userSchema.set("toJSON", {
+  transform(_doc, ret) {
+    delete ret.passwordHash;
+    delete ret.resetPasswordToken;
+    delete ret.resetPasswordExpires;
+    delete ret.fcmTokens;
+    return ret;
+  },
+});
+
 export default mongoose.models.User || mongoose.model("User", userSchema);

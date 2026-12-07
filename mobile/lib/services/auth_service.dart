@@ -17,10 +17,32 @@ class AuthService extends ChangeNotifier {
 
   UserModel? _currentUser;
   bool _isLoading = true;
+  bool _isGuest = false;
+  bool _hasSeenOnboarding = false;
 
   UserModel? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _currentUser != null;
+  bool get isGuest => _isGuest;
+  bool get hasSeenOnboarding => _hasSeenOnboarding;
+
+  void completeOnboarding() {
+    if (_hasSeenOnboarding) return;
+    _hasSeenOnboarding = true;
+    notifyListeners();
+  }
+
+  void enterGuestMode() {
+    _isGuest = true;
+    _hasSeenOnboarding = true;
+    notifyListeners();
+  }
+
+  void exitGuestMode() {
+    if (!_isGuest) return;
+    _isGuest = false;
+    notifyListeners();
+  }
 
   // Initialize and check stored token
   Future<void> init() async {
@@ -32,14 +54,16 @@ class AuthService extends ChangeNotifier {
         final user = await getMe();
         if (user != null && (user.isCustomer || user.isMerchant)) {
           _currentUser = user;
+          _isGuest = false;
+          _hasSeenOnboarding = true;
           FirebaseNotificationService().registerTokenWithBackend();
         } else {
           // Unknown/unsupported roles — clear session
-          await logout();
+          await logout(markOnboardingSeen: false);
         }
       }
     } catch (_) {
-      await logout();
+      await logout(markOnboardingSeen: false);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -72,6 +96,8 @@ class AuthService extends ChangeNotifier {
       await _storage.write(key: 'user_data', value: jsonEncode(user.toJson()));
 
       _currentUser = user;
+      _isGuest = false;
+      _hasSeenOnboarding = true;
       notifyListeners();
       FirebaseNotificationService().registerTokenWithBackend();
       return user;
@@ -103,6 +129,8 @@ class AuthService extends ChangeNotifier {
         await _storage.write(key: 'auth_token', value: token);
         await _storage.write(key: 'user_data', value: jsonEncode(user.toJson()));
         _currentUser = user;
+        _isGuest = false;
+        _hasSeenOnboarding = true;
         notifyListeners();
         FirebaseNotificationService().registerTokenWithBackend();
       }
@@ -209,7 +237,7 @@ class AuthService extends ChangeNotifier {
   }
 
   // Logout
-  Future<void> logout() async {
+  Future<void> logout({bool markOnboardingSeen = true}) async {
     if (kDebugMode) {
       debugPrint('[LOGOUT] Starting logout teardown...');
     }
@@ -238,6 +266,10 @@ class AuthService extends ChangeNotifier {
 
     // 3. Reset authenticated user state and notify router listeners
     _currentUser = null;
+    _isGuest = false;
+    if (markOnboardingSeen) {
+      _hasSeenOnboarding = true;
+    }
     notifyListeners();
 
     if (kDebugMode) {

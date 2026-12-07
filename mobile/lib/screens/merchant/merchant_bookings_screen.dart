@@ -37,11 +37,15 @@ class _MerchantBookingsScreenState extends State<MerchantBookingsScreen> {
     });
     try {
       final bookings = await _merchantService.getAssignedBookings();
+      if (!mounted) return;
       setState(() => _bookings = bookings);
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.toString());
     } finally {
-      setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 

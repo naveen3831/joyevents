@@ -51,18 +51,11 @@ class CustomerShell extends StatelessWidget {
         child: child,
       ),
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: Colors.white,
-          border: const Border(
-            top: BorderSide(color: Color(0xFFF1F5F9), width: 1),
+          border: Border(
+            top: BorderSide(color: Color(0xFFE2E8F0), width: 1),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, -2),
-            ),
-          ],
         ),
         child: BottomNavigationBar(
           currentIndex: currentIndex,
@@ -70,17 +63,17 @@ class CustomerShell extends StatelessWidget {
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
           selectedItemColor: AppTheme.primaryColor,
-          unselectedItemColor: const Color(0xFF94A3B8),
-          selectedFontSize: 11.5,
-          unselectedFontSize: 11.5,
+          unselectedItemColor: const Color(0xFF64748B),
+          selectedFontSize: 11,
+          unselectedFontSize: 11,
           selectedLabelStyle: GoogleFonts.poppins(
             fontWeight: FontWeight.w600,
-            fontSize: 11.5,
+            fontSize: 11,
             letterSpacing: -0.1,
           ),
           unselectedLabelStyle: GoogleFonts.poppins(
             fontWeight: FontWeight.w500,
-            fontSize: 11.5,
+            fontSize: 11,
             letterSpacing: -0.1,
           ),
           elevation: 0,
@@ -88,55 +81,55 @@ class CustomerShell extends StatelessWidget {
             BottomNavigationBarItem(
               icon: Padding(
                 padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.home_outlined, size: 23),
+                child: Icon(Icons.home_outlined, size: 22),
               ),
               activeIcon: Padding(
                 padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.home_rounded, size: 23),
+                child: Icon(Icons.home_rounded, size: 22),
               ),
               label: 'Home',
             ),
             BottomNavigationBarItem(
               icon: Padding(
                 padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.event_outlined, size: 23),
+                child: Icon(Icons.calendar_today_outlined, size: 20),
               ),
               activeIcon: Padding(
                 padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.event_rounded, size: 23),
+                child: Icon(Icons.calendar_today_rounded, size: 20),
               ),
               label: 'Events',
             ),
             BottomNavigationBarItem(
               icon: Padding(
                 padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.storefront_outlined, size: 23),
+                child: Icon(Icons.storefront_outlined, size: 22),
               ),
               activeIcon: Padding(
                 padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.storefront_rounded, size: 23),
+                child: Icon(Icons.storefront_rounded, size: 22),
               ),
               label: 'Services',
             ),
             BottomNavigationBarItem(
               icon: Padding(
                 padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.receipt_long_outlined, size: 23),
+                child: Icon(Icons.receipt_long_outlined, size: 22),
               ),
               activeIcon: Padding(
                 padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.receipt_long_rounded, size: 23),
+                child: Icon(Icons.receipt_long_rounded, size: 22),
               ),
               label: 'Bookings',
             ),
             BottomNavigationBarItem(
               icon: Padding(
                 padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.person_outline_rounded, size: 23),
+                child: Icon(Icons.person_outline_rounded, size: 22),
               ),
               activeIcon: Padding(
                 padding: EdgeInsets.only(bottom: 3),
-                child: Icon(Icons.person_rounded, size: 23),
+                child: Icon(Icons.person_rounded, size: 22),
               ),
               label: 'Profile',
             ),

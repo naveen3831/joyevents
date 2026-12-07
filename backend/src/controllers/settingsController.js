@@ -268,7 +268,16 @@ export const uploadImage = async (req, res) => {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
 
-    const ext = path.extname(req.file.originalname) || ".jpg";
+    const mimeToExt = {
+      "image/jpeg": ".jpg",
+      "image/jpg": ".jpg",
+      "image/png": ".png",
+      "image/webp": ".webp",
+      "image/gif": ".gif",
+      "image/heic": ".heic",
+      "image/heif": ".heif",
+    };
+    const ext = mimeToExt[String(req.file.mimetype || "").toLowerCase()] || ".jpg";
     const filename = `homepage-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
     const filePath = path.join(uploadsDir, filename);
 

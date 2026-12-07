@@ -1,10 +1,14 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import mongoSanitize from "express-mongo-sanitize";
+import hpp from "hpp";
 import dotenv from "dotenv";
 import { fileURLToPath } from "url";
 import { dirname, resolve } from "path";
 import { existsSync } from "fs";
+import { apiLimiter } from "./middleware/security.js";
 import authRoutes from "./routes/auth.js";
 import merchantRoutes from "./routes/merchant.js";
 import bookingRoutes from "./routes/bookings.js";
@@ -37,23 +41,47 @@ if (!process.env.MONGO_URI) {
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const isProduction = process.env.NODE_ENV === "production";
 
-app.use(cors({  
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+// Enforce HTTPS in production when behind a TLS-terminating proxy
+if (isProduction && process.env.FORCE_HTTPS === "true") {
+  app.use((req, res, next) => {
+    if (req.secure || req.headers["x-forwarded-proto"] === "https") {
+      return next();
+    }
+    return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+  });
+}
+
+// Security HTTP headers
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
+
+app.use(cors({
   origin: (origin, callback) => {
     const allowed = process.env.ALLOWED_ORIGINS;
     if (!allowed) {
       return callback(null, true);
     }
-    const list = allowed.split(",").map(o => o.trim());
+    const list = allowed.split(",").map(o => o.trim()).filter(Boolean);
     if (!origin || list.includes(origin)) {
       return callback(null, true);
     }
-    return callback(new Error(`CORS: origin ${origin} not allowed`));
+    return callback(new Error("CORS: origin not allowed"));
   },
   credentials: true,
 }));
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ limit: "10mb", extended: true }));
+app.use(mongoSanitize());
+app.use(hpp());
+app.use("/api", apiLimiter);
 app.use((req, res, next) => {
   res.on("finish", () => {
     if (!["POST", "PATCH", "PUT", "DELETE"].includes(req.method)) return;
@@ -79,40 +107,30 @@ app.get("/health", async (_req, res) => {
       status: "ok",
       uptime: process.uptime(),
       timestamp: new Date().toISOString(),
-      environment: {
+    };
+
+    if (!isProduction) {
+      health.environment = {
         nodeEnv: process.env.NODE_ENV,
         port: process.env.PORT,
         hasMongoUri: !!process.env.MONGO_URI,
         hasJwtSecret: !!process.env.JWT_SECRET,
-        frontendUrl: process.env.FRONTEND_URL
-      }
-    };
+      };
+    }
 
     try {
       const mongoose = await import("mongoose");
-      if (mongoose.default.connection.readyState === 1) {
-        health.database = "connected";
-        const User = (await import("./models/User.js")).default;
-        health.userCount = await User.countDocuments();
-        const Booking = (await import("./models/Booking.js")).default;
-        health.bookingCount = await Booking.countDocuments();
-        const Event = (await import("./models/Event.js")).default;
-        health.eventCount = await Event.countDocuments();
-      } else {
-        health.database = "disconnected";
-        health.dbState = mongoose.default.connection.readyState;
-      }
-    } catch (dbError) {
+      health.database =
+        mongoose.default.connection.readyState === 1 ? "connected" : "disconnected";
+    } catch {
       health.database = "error";
-      health.dbError = dbError.message;
     }
 
     res.json(health);
-  } catch (error) {
-    res.status(500).json({ 
-      status: "error", 
-      error: error.message,
-      uptime: process.uptime()
+  } catch {
+    res.status(500).json({
+      status: "error",
+      uptime: process.uptime(),
     });
   }
 });
@@ -145,6 +163,18 @@ if (process.env.SERVE_FRONTEND === "true") {
     console.log("Serving frontend from:", frontendDist);
   }
 }
+
+// Global error handler — prevents stack traces or internal errors from leaking
+app.use((err, _req, res, _next) => {
+  if (err?.message?.startsWith("CORS:")) {
+    return res.status(403).json({ error: "Origin not allowed" });
+  }
+  if (err?.name === "MulterError" || err?.message?.includes("Invalid image format")) {
+    return res.status(400).json({ error: err.message });
+  }
+  console.error("[API ERROR]", err?.message || "Unexpected error");
+  return res.status(err?.status || 500).json({ error: "Internal server error" });
+});
 
 async function logSmtpStatus() {
   if (!isSmtpConfigured()) {
