@@ -278,6 +278,25 @@ async function run() {
     console.log("Admin user created:", email);
   }
 
+  // ── Seed verification user ───────────────────────────────────────────────
+  const verifyEmail    = "verification@gmail.com";
+  const verifyName     = "Verification User";
+  const verifyPassword = "verify@123";
+
+  const existingVerify = await User.findOne({ email: verifyEmail });
+  if (existingVerify) {
+    const passwordHash = await bcrypt.hash(verifyPassword, 10);
+    existingVerify.name         = verifyName;
+    existingVerify.passwordHash = passwordHash;
+    existingVerify.role         = "user";
+    await existingVerify.save();
+    console.log("Verification user updated:", verifyEmail);
+  } else {
+    const passwordHash = await bcrypt.hash(verifyPassword, 10);
+    await User.create({ name: verifyName, email: verifyEmail, passwordHash, role: "user" });
+    console.log("Verification user created:", verifyEmail);
+  }
+
   // ── Seed default services (force refresh) ───────────────────────────────
   await Service.deleteMany({});
   await Service.insertMany(DEFAULT_SERVICES);

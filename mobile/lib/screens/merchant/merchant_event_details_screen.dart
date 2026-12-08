@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import '../../config/app_theme.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../../config/api_config.dart';
+import '../../config/app_theme.dart';
 import '../../services/merchant_service.dart';
+import '../../utils/currency_formatter.dart';
 import '../../widgets/loading_view.dart';
 
 class MerchantEventDetailsScreen extends StatefulWidget {
@@ -16,10 +20,12 @@ class MerchantEventDetailsScreen extends StatefulWidget {
   });
 
   @override
-  State<MerchantEventDetailsScreen> createState() => _MerchantEventDetailsScreenState();
+  State<MerchantEventDetailsScreen> createState() =>
+      _MerchantEventDetailsScreenState();
 }
 
-class _MerchantEventDetailsScreenState extends State<MerchantEventDetailsScreen> {
+class _MerchantEventDetailsScreenState
+    extends State<MerchantEventDetailsScreen> {
   final _merchantService = MerchantService();
   late Map<String, dynamic> _event;
   bool _liveLoading = false;
@@ -29,7 +35,7 @@ class _MerchantEventDetailsScreenState extends State<MerchantEventDetailsScreen>
   void initState() {
     super.initState();
     _event = (widget.initialData is Map<String, dynamic>)
-        ? widget.initialData as Map<String, dynamic>
+        ? Map<String, dynamic>.from(widget.initialData as Map<String, dynamic>)
         : {};
   }
 
@@ -44,21 +50,28 @@ class _MerchantEventDetailsScreenState extends State<MerchantEventDetailsScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(!currentLive ? 'Event is now LIVE' : 'Event set to Draft'),
-            backgroundColor: !currentLive ? AppTheme.successColor : AppTheme.warningColor,
+            content: Text(
+              !currentLive ? 'Event is now LIVE' : 'Event set to Draft',
+            ),
+            backgroundColor:
+                !currentLive ? AppTheme.successColor : AppTheme.warningColor,
           ),
         );
       }
     } catch (e) {
-      // Revert on error
-      setState(() => _event = {..._event, 'live': currentLive});
       if (mounted) {
+        setState(() => _event = {..._event, 'live': currentLive});
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: AppTheme.errorColor),
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: AppTheme.errorColor,
+          ),
         );
       }
     } finally {
-      setState(() => _liveLoading = false);
+      if (mounted) {
+        setState(() => _liveLoading = false);
+      }
     }
   }
 
@@ -66,12 +79,28 @@ class _MerchantEventDetailsScreenState extends State<MerchantEventDetailsScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Delete Event'),
-        content: const Text('Are you sure you want to delete this event? This cannot be undone.'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          'Delete Event',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 17),
+        ),
+        content: Text(
+          'Are you sure you want to delete this event? This cannot be undone.',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: AppTheme.subtitleColor,
+          ),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.errorColor),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.errorColor,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Delete'),
           ),
@@ -83,16 +112,52 @@ class _MerchantEventDetailsScreenState extends State<MerchantEventDetailsScreen>
     try {
       await _merchantService.deleteEvent(widget.eventId);
       if (mounted) {
-        context.pop(true); // signal refresh
+        context.pop(true);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: AppTheme.errorColor),
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: AppTheme.errorColor,
+          ),
         );
       }
     } finally {
       if (mounted) setState(() => _deleting = false);
+    }
+  }
+
+  String _formatEventType(String raw) {
+    if (raw.trim().isEmpty) return '';
+    final spaced = raw.replaceAllMapped(
+      RegExp(r'([a-z])([A-Z])'),
+      (m) => '${m[1]} ${m[2]}',
+    );
+    return spaced[0].toUpperCase() + spaced.substring(1);
+  }
+
+  String _formatDate(String raw) {
+    if (raw.trim().isEmpty) return 'Not scheduled';
+    try {
+      final d = DateTime.parse(raw);
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
+      return '${d.day} ${months[d.month - 1]} ${d.year}';
+    } catch (_) {
+      return raw;
     }
   }
 
@@ -101,243 +166,545 @@ class _MerchantEventDetailsScreenState extends State<MerchantEventDetailsScreen>
     final title = _event['title']?.toString() ?? 'Event';
     final isLive = _event['live'] == true;
     final imageUrl = ApiConfig.resolveImageUrl(_event['image']?.toString());
-    final date = _event['date']?.toString() ?? '';
-    final location = _event['location']?.toString() ?? '';
+    final rawDate =
+        _event['date']?.toString() ?? _event['datetime']?.toString() ?? '';
+    final formattedDate = _formatDate(rawDate);
+    final location = (_event['location']?.toString() ?? '').trim();
     final price = (_event['price'] as num?)?.toDouble() ?? 0.0;
-    final description = _event['description']?.toString() ?? '';
+    final description = (_event['description']?.toString() ?? '').trim();
     final maxAttendees = (_event['maxAttendees'] as num?)?.toInt() ?? 0;
     final attendeesCount = (_event['attendeesCount'] as num?)?.toInt() ?? 0;
-    final category = _event['category']?.toString() ?? '';
-    final eventType = _event['eventType']?.toString() ?? '';
+    final category = (_event['category']?.toString() ?? '').trim();
+    final eventType =
+        _formatEventType(_event['eventType']?.toString() ?? '');
 
-    String formattedDate = date;
-    if (date.isNotEmpty) {
-      try {
-        final d = DateTime.parse(date);
-        formattedDate =
-            '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-      } catch (_) {}
-    }
-
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      body: _deleting
-          ? const LoadingView()
-          : CustomScrollView(
-              slivers: [
-                SliverAppBar(
-                  expandedHeight: 260,
-                  pinned: true,
-                  backgroundColor: AppTheme.primaryColor,
-                  iconTheme: const IconThemeData(color: Colors.white),
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: imageUrl.isNotEmpty
-                        ? Image.network(imageUrl, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: AppTheme.tintVioletBg,
-                              child: const Icon(Icons.event, size: 60, color: AppTheme.tintVioletFg),
-                            ))
-                        : Container(
-                            color: AppTheme.tintVioletBg,
-                            child:
-                                const Icon(Icons.event, size: 60, color: AppTheme.tintVioletFg),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8F8FC),
+        body: _deleting
+            ? const LoadingView()
+            : SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    // 1. Clean Top Bar
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            onPressed: () => context.pop(),
+                            icon: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: AppTheme.textColor,
+                              size: 23,
+                            ),
                           ),
-                  ),
-                  actions: [
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined, color: Colors.white),
-                      onPressed: () async {
-                        await context.push(
-                            '/merchant/edit-event/${widget.eventId}',
-                            extra: _event);
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Colors.white),
-                      onPressed: _deleteEvent,
-                    ),
-                  ],
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Live toggle
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppTheme.borderColor),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: isLive
-                                      ? AppTheme.successColor.withOpacity(0.1)
-                                      : AppTheme.warningColor.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Icon(
-                                  isLive ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                                  color: isLive ? AppTheme.successColor : AppTheme.warningColor,
-                                  size: 18,
-                                ),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Text(
+                              'Event Details',
+                              style: GoogleFonts.poppins(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.textColor,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                            ),
+                          ),
+                          _HeaderActionCircle(
+                            icon: Icons.edit_outlined,
+                            color: AppTheme.textColor,
+                            onTap: () async {
+                              await context.push(
+                                '/merchant/edit-event/${widget.eventId}',
+                                extra: _event,
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          _HeaderActionCircle(
+                            icon: Icons.delete_outline_rounded,
+                            color: AppTheme.errorColor,
+                            onTap: _deleteEvent,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // 2. Scrollable Body
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Inset Rounded Hero Image
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: SizedBox(
+                                height: 195,
+                                width: double.infinity,
+                                child: Stack(
+                                  fit: StackFit.expand,
                                   children: [
-                                    Text(
-                                      isLive ? 'Event is LIVE' : 'Event is Draft',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: isLive ? AppTheme.successColor : AppTheme.warningColor,
+                                    imageUrl.isNotEmpty
+                                        ? Image.network(
+                                            imageUrl,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                _placeholderBanner(),
+                                          )
+                                        : _placeholderBanner(),
+                                    Positioned(
+                                      top: 12,
+                                      left: 12,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isLive
+                                              ? const Color(0xFF16A34A)
+                                              : const Color(0xFFF59E0B),
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                        ),
+                                        child: Text(
+                                          isLive ? '• Live' : 'Draft',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                    Text(
-                                      isLive
-                                          ? 'Visible to customers'
-                                          : 'Not visible to customers',
-                                      style: const TextStyle(
-                                          fontSize: 12, color: AppTheme.subtitleColor),
                                     ),
                                   ],
                                 ),
                               ),
-                              _liveLoading
-                                  ? const SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: CircularProgressIndicator(strokeWidth: 2))
-                                  : Switch.adaptive(
-                                      value: isLive,
-                                      onChanged: (_) => _toggleLive(),
-                                      activeColor: AppTheme.successColor,
-                                    ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        // Title + badges
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(title,
-                                  style: const TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppTheme.textColor)),
                             ),
+
+                            const SizedBox(height: 14),
+
+                            // Visibility / Live Toggle Card
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 11,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: const Color(0xFFEEF2F6),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      color: (isLive
+                                              ? AppTheme.successColor
+                                              : AppTheme.warningColor)
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      isLive
+                                          ? Icons.visibility_rounded
+                                          : Icons.visibility_off_rounded,
+                                      color: isLive
+                                          ? AppTheme.successColor
+                                          : AppTheme.warningColor,
+                                      size: 19,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          isLive
+                                              ? 'Event is LIVE'
+                                              : 'Event is Draft',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: isLive
+                                                ? AppTheme.successColor
+                                                : AppTheme.warningColor,
+                                          ),
+                                        ),
+                                        Text(
+                                          isLive
+                                              ? 'Visible to customers'
+                                              : 'Not visible to customers',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 11.5,
+                                            color: AppTheme.subtitleColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  _liveLoading
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : Switch.adaptive(
+                                          value: isLive,
+                                          onChanged: (_) => _toggleLive(),
+                                          activeTrackColor:
+                                              AppTheme.successColor,
+                                        ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            // Badges + Event Title
+                            if (category.isNotEmpty || eventType.isNotEmpty) ...[
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  if (category.isNotEmpty)
+                                    _badge(
+                                      category,
+                                      const Color(0xFFF1EEFA),
+                                      AppTheme.primaryColor,
+                                    ),
+                                  if (eventType.isNotEmpty)
+                                    _badge(
+                                      eventType,
+                                      const Color(0xFFFFF4ED),
+                                      const Color(0xFFEA580C),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+
+                            Text(
+                              title,
+                              style: GoogleFonts.poppins(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.textColor,
+                                letterSpacing: -0.4,
+                                height: 1.2,
+                              ),
+                            ),
+
+                            const SizedBox(height: 14),
+
+                            // Grouped Event Metadata Card
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: const Color(0xFFEEF2F6),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  _InfoTile(
+                                    icon: Icons.calendar_today_outlined,
+                                    label: 'Date',
+                                    value: formattedDate,
+                                  ),
+                                  const Divider(
+                                    height: 1,
+                                    color: Color(0xFFF1F5F9),
+                                  ),
+                                  _InfoTile(
+                                    icon: Icons.location_on_outlined,
+                                    label: 'Location',
+                                    value: location.isNotEmpty
+                                        ? location
+                                        : 'Not specified',
+                                  ),
+                                  const Divider(
+                                    height: 1,
+                                    color: Color(0xFFF1F5F9),
+                                  ),
+                                  _InfoTile(
+                                    icon: Icons.currency_rupee_rounded,
+                                    label: 'Base Price',
+                                    value:
+                                        price > 0 ? formatINR(price) : 'Free',
+                                  ),
+                                  const Divider(
+                                    height: 1,
+                                    color: Color(0xFFF1F5F9),
+                                  ),
+                                  _InfoTile(
+                                    icon: Icons.people_outline_rounded,
+                                    label: 'Attendees',
+                                    value: '$attendeesCount / $maxAttendees',
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            if (description.isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: const Color(0xFFEEF2F6),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Description',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.textColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      description,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        color: const Color(0xFF475569),
+                                        height: 1.55,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            if (category.isNotEmpty) _badge(category, AppTheme.tintBlueBg, AppTheme.tintBlueFg),
-                            if (eventType.isNotEmpty) _badge(eventType, AppTheme.tintOrangeBg, AppTheme.tintOrangeFg),
-                          ],
+                      ),
+                    ),
+
+                    // 3. Sticky Bottom Action Bar
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        border: Border(
+                          top: BorderSide(color: Color(0xFFE2E8F0)),
                         ),
-                        const SizedBox(height: 20),
-                        // Details
-                        _DetailRow(Icons.calendar_today_outlined, 'Date', formattedDate),
-                        _DetailRow(Icons.location_on_outlined, 'Location', location),
-                        _DetailRow(Icons.currency_rupee_rounded, 'Base Price', '₹${price.toStringAsFixed(0)}'),
-                        _DetailRow(Icons.people_outline, 'Attendees', '$attendeesCount / $maxAttendees'),
-                        if (description.isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          const Text('Description',
-                              style: TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.textColor)),
-                          const SizedBox(height: 8),
-                          Text(description,
-                              style: const TextStyle(
-                                  fontSize: 14,
-                                  color: AppTheme.subtitleColor,
-                                  height: 1.6)),
-                        ],
-                        const SizedBox(height: 32),
-                        // Action buttons
-                        Row(
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        child: Row(
                           children: [
                             Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () async {
-                                  await context.push(
+                              child: SizedBox(
+                                height: 46,
+                                child: OutlinedButton.icon(
+                                  onPressed: () async {
+                                    await context.push(
                                       '/merchant/edit-event/${widget.eventId}',
-                                      extra: _event);
-                                },
-                                icon: const Icon(Icons.edit_outlined),
-                                label: const Text('Edit Event'),
+                                      extra: _event,
+                                    );
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppTheme.primaryColor,
+                                    side: const BorderSide(
+                                      color: AppTheme.primaryColor,
+                                      width: 1.3,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    'Edit Event',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
-                              child: ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.errorColor),
-                                onPressed: _deleteEvent,
-                                icon: const Icon(Icons.delete_outline, color: Colors.white),
-                                label: const Text('Delete', style: TextStyle(color: Colors.white)),
+                              child: SizedBox(
+                                height: 46,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppTheme.errorColor,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  onPressed: _deleteEvent,
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    'Delete',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+      ),
+    );
+  }
+
+  Widget _placeholderBanner() {
+    return Container(
+      color: AppTheme.tintVioletBg,
+      child: const Center(
+        child: Icon(
+          Icons.event_rounded,
+          size: 52,
+          color: AppTheme.primaryColor,
+        ),
+      ),
     );
   }
 
   Widget _badge(String text, Color bg, Color fg) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-      child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: GoogleFonts.poppins(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: fg,
+        ),
+      ),
     );
   }
 }
 
-class _DetailRow extends StatelessWidget {
+class _HeaderActionCircle extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _HeaderActionCircle({
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Icon(icon, size: 19, color: color),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
 
-  const _DetailRow(this.icon, this.label, this.value);
+  const _InfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: AppTheme.primaryColor),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1EEFA),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 17, color: AppTheme.primaryColor),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label,
-                    style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.subtitleColor,
-                        letterSpacing: 0.5)),
-                const SizedBox(height: 2),
-                Text(value,
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textColor)),
+                Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.subtitleColor,
+                  ),
+                ),
+                Text(
+                  value,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textColor,
+                  ),
+                ),
               ],
             ),
           ),

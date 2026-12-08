@@ -27,6 +27,9 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
   // Dashboard data
   Map<String, dynamic> _earnings = {};
   List<dynamic> _recentBookings = [];
+  int _totalBookingsCount = 0;
+  int _confirmedBookingsCount = 0;
+  int _cancelledBookingsCount = 0;
   List<dynamic> _myEvents = [];     // truncated to 4 for the horizontal scroll
   int _totalEventsCount = 0;         // full count for slot usage display
   List<dynamic> _myServices = [];
@@ -68,6 +71,15 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
       setState(() {
         _earnings = results[0] as Map<String, dynamic>;
         final allBookings = results[1] as List;
+        _totalBookingsCount = allBookings.length;
+        _confirmedBookingsCount = allBookings.where((b) {
+          final st = (b['status'] ?? '').toString().toLowerCase();
+          return st == 'confirmed' || st == 'accepted' || st == 'completed';
+        }).length;
+        _cancelledBookingsCount = allBookings.where((b) {
+          final st = (b['status'] ?? '').toString().toLowerCase();
+          return st == 'cancelled';
+        }).length;
         _recentBookings = allBookings.take(3).toList();
         final allEvents = results[2] as List;
         _totalEventsCount = allEvents.length;   // store full count for slot display
@@ -133,8 +145,9 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
 
     return CustomScrollView(
       slivers: [
-        // 1. Welcome header
+        // 1. Top Bar + Welcome Hero + 3 Summary Stat Cards
         SliverToBoxAdapter(child: _buildHeader(name)),
+        SliverToBoxAdapter(child: _buildBookingSummaryCards()),
 
         // Quotation-pending alert banners (action-required — kept near top)
         if (pendingQuotationTickets.isNotEmpty)
@@ -168,110 +181,100 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
   }
 
   // ──────────────────────────────────────────────────────────────────────────
-  // 1. HEADER — compact, premium purple-to-pink gradient welcome banner
+  // 1. HEADER — Light EVENTOZA MERCHANT top bar + Welcome Hero
   // ──────────────────────────────────────────────────────────────────────────
   Widget _buildHeader(String name) {
+    final displayName = name.trim().isNotEmpty ? name.trim() : 'Merchant';
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: AppTheme.gradientPrimaryDiagonal,
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.primaryColor.withValues(alpha: 0.20),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
+      value: SystemUiOverlayStyle.dark,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Subtle translucent background accent circles
-            Positioned(
-              right: -30,
-              top: -30,
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.08),
-                ),
-              ),
-            ),
-            Positioned(
-              left: -20,
-              bottom: -40,
-              child: Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.05),
-                ),
-              ),
-            ),
-            // Header Content
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 16, 18),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Welcome back,',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            height: 1.25,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Manage your events and bookings',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.90),
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                      ],
-                    ),
+            // Top Bar: Same User Logo & Branding + Message / Bell Actions
+            Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    'assets/images/eventoza_logo.png',
+                    width: 30,
+                    height: 30,
+                    fit: BoxFit.cover,
                   ),
-                  const SizedBox(width: 12),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'EVENTOZA',
+                  style: GoogleFonts.poppins(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textColor,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+                const Spacer(),
+                _TopCircleIcon(
+                  icon: Icons.chat_outlined,
+                  onTap: () => context.push('/merchant/messages'),
+                ),
+                const SizedBox(width: 8),
+                _TopCircleIcon(
+                  icon: Icons.notifications_none_rounded,
+                  showDot: true,
+                  onTap: () => context.push('/merchant/notifications'),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            // Welcome Hero Row
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _HeaderIconButton(
-                        icon: Icons.message_outlined,
-                        onTap: () => context.push('/merchant/messages'),
+                      Text(
+                        'Welcome back,',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF64748B),
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      _HeaderIconButton(
-                        icon: Icons.notifications_outlined,
-                        onTap: () => context.push('/merchant/notifications'),
+                      const SizedBox(height: 1),
+                      Text(
+                        displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF0D1B2E),
+                          letterSpacing: -0.4,
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Manage your events and bookings\nin one place.',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11.5,
+                          color: const Color(0xFF64748B),
+                          height: 1.35,
+                        ),
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 10),
+                const _CalendarHeroIllustration(),
+              ],
             ),
           ],
         ),
@@ -279,13 +282,55 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
     );
   }
 
+  Widget _buildBookingSummaryCards() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: _SummaryStatCard(
+              bgColor: const Color(0xFFF3EEFE),
+              icon: Icons.calendar_today_outlined,
+              iconColor: const Color(0xFF5B21B6),
+              value: '$_totalBookingsCount',
+              label: 'Total Bookings',
+              onTap: () => context.go('/merchant/bookings'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _SummaryStatCard(
+              bgColor: const Color(0xFFE8F8F0),
+              icon: Icons.check_circle_outline_rounded,
+              iconColor: const Color(0xFF10B981),
+              value: '$_confirmedBookingsCount',
+              label: 'Confirmed',
+              onTap: () => context.go('/merchant/bookings'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _SummaryStatCard(
+              bgColor: const Color(0xFFFEF0F2),
+              icon: Icons.cancel_outlined,
+              iconColor: const Color(0xFFEF4444),
+              value: '$_cancelledBookingsCount',
+              label: 'Cancelled',
+              onTap: () => context.go('/merchant/bookings'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ─────────────────────────────────────────────────────────────────────────
   // SHARED LAYOUT CONSTANTS — single source of truth for all sections
   // ─────────────────────────────────────────────────────────────────────────
-  static const double _kH = 20;       // horizontal page padding
-  static const double _kSec = 24;     // vertical gap between major sections
-  static const double _kCardGap = 12; // vertical gap between cards in a group
-  static const double _kCardPad = 16; // internal card padding
+  static const double _kH = 16;       // horizontal page padding
+  static const double _kSec = 16;     // vertical gap between major sections
+  static const double _kCardGap = 8;  // vertical gap between cards in a group
+  static const double _kCardPad = 12; // internal card padding
   static const double _kRadius = 12;  // card corner radius
 
   // Shared card decoration (white bg, standard border, no shadow)
@@ -412,12 +457,30 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Recent Bookings', style: _sectionHeadingStyle),
+              const Text(
+                'Recent Bookings',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0D1B2E),
+                ),
+              ),
               GestureDetector(
                 onTap: () => context.go('/merchant/bookings'),
                 child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                  child: Text('See all', style: _linkStyle),
+                  padding: EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('See All', style: _linkStyle),
+                      SizedBox(width: 3),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 14,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -495,24 +558,31 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Quick Actions', style: _sectionHeadingStyle),
+          const Text(
+            'Quick Actions',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0D1B2E),
+            ),
+          ),
           const SizedBox(height: _kCardGap),
           Row(
             children: [
               Expanded(
                 child: _QuickActionTile(
-                  icon: Icons.add_circle_outline_rounded,
+                  icon: Icons.event_available_outlined,
                   label: 'Create Event',
-                  color: AppTheme.primaryColor,
+                  color: const Color(0xFF5B21B6),
                   onTap: () => context.push('/merchant/create-event'),
                 ),
               ),
               const SizedBox(width: _kCardGap),
               Expanded(
                 child: _QuickActionTile(
-                  icon: Icons.add_business_rounded,
+                  icon: Icons.add_business_outlined,
                   label: 'Add Service',
-                  color: AppTheme.tintPinkFg,
+                  color: const Color(0xFF5B21B6),
                   onTap: () => context.push('/merchant/create-service'),
                 ),
               ),
@@ -523,9 +593,9 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
             children: [
               Expanded(
                 child: _QuickActionTile(
-                  icon: Icons.receipt_long_rounded,
+                  icon: Icons.event_note_outlined,
                   label: 'Bookings',
-                  color: AppTheme.tintOrangeFg,
+                  color: const Color(0xFF5B21B6),
                   onTap: () => context.go('/merchant/bookings'),
                 ),
               ),
@@ -534,7 +604,7 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
                 child: _QuickActionTile(
                   icon: Icons.account_balance_wallet_outlined,
                   label: 'Wallet',
-                  color: AppTheme.successColor,
+                  color: const Color(0xFF5B21B6),
                   onTap: () => context.push('/merchant/wallet'),
                 ),
               ),
@@ -923,37 +993,6 @@ class _MerchantDashboardScreenState extends State<MerchantDashboardScreen> {
 // SUB-WIDGETS
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Translucent rounded icon button for header (Messages, Notifications)
-class _HeaderIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _HeaderIconButton({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.25),
-              width: 1,
-            ),
-          ),
-          child: Icon(icon, color: Colors.white, size: 20),
-        ),
-      ),
-    );
-  }
-}
-
 /// Compact slot usage chip: "Events 2/10" — goes red when full
 // ignore: unused_element
 class _SlotChip extends StatelessWidget {
@@ -1107,43 +1146,220 @@ class _QuickActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(
-          _MerchantDashboardScreenState._kRadius),
+      borderRadius: BorderRadius.circular(13),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(
-            _MerchantDashboardScreenState._kRadius),
+        borderRadius: BorderRadius.circular(13),
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: _MerchantDashboardScreenState._kCardPad,
-            vertical: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(
-                _MerchantDashboardScreenState._kRadius),
-            border: Border.all(color: AppTheme.borderColor),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: const Color(0xFFEEF2F6)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(7),
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(8),
+                  color: const Color(0xFFF1EEFA),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: color, size: 16),
+                alignment: Alignment.center,
+                child: Icon(icon, color: color, size: 17),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textColor,
-                    height: 1.3,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0D1B2E),
+                    height: 1.2,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: Color(0xFF64748B),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopCircleIcon extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool showDot;
+
+  const _TopCircleIcon({
+    required this.icon,
+    required this.onTap,
+    this.showDot = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Icon(icon, size: 17, color: const Color(0xFF0D1B2E)),
+            ),
+          ),
+        ),
+        if (showDot)
+          Positioned(
+            right: 3,
+            top: 3,
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: const BoxDecoration(
+                color: Color(0xFF6D28D9),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _SummaryStatCard extends StatelessWidget {
+  final Color bgColor;
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String label;
+  final VoidCallback onTap;
+
+  const _SummaryStatCard({
+    required this.bgColor,
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(13),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 16, color: iconColor),
+              const SizedBox(height: 5),
+              Text(
+                value,
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF0D1B2E),
+                  height: 1.1,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w500,
+                  color: const Color(0xFF475569),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CalendarHeroIllustration extends StatelessWidget {
+  const _CalendarHeroIllustration();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 92,
+      height: 66,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1EEFA),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      alignment: Alignment.center,
+      child: Transform.rotate(
+        angle: -0.06,
+        child: Container(
+          width: 48,
+          height: 45,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF5B21B6).withValues(alpha: 0.16),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Container(
+                height: 12,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
+                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
+                ),
+              ),
+              const Expanded(
+                child: Center(
+                  child: Icon(
+                    Icons.check_rounded,
+                    color: Color(0xFF5B21B6),
+                    size: 19,
                   ),
                 ),
               ),
@@ -1244,26 +1460,33 @@ class _DashboardBookingTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.borderColor),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFEEF2F6)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(13),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(13),
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(9),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Image — 64×64
+                // Image — 58×52
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: SizedBox(
-                    width: 64,
-                    height: 64,
+                    width: 58,
+                    height: 52,
                     child: imageUrl.isNotEmpty
                         ? Image.network(
                             imageUrl,
@@ -1284,68 +1507,69 @@ class _DashboardBookingTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.textColor,
+                          color: Color(0xFF0D1B2E),
                           height: 1.2,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        customerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: AppTheme.subtitleColor,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      if (formattedDate.isNotEmpty) ...[
-                        const SizedBox(height: 2),
+                      const SizedBox(height: 3),
+                      if (formattedDate.isNotEmpty)
                         Row(
                           children: [
                             Icon(
                               Icons.calendar_today_outlined,
-                              size: 10,
-                              color: AppTheme.subtitleColor.withValues(alpha: 0.7),
+                              size: 11,
+                              color: const Color(0xFF64748B)
+                                  .withValues(alpha: 0.85),
                             ),
-                            const SizedBox(width: 3),
+                            const SizedBox(width: 4),
                             Text(
                               formattedDate,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                color: AppTheme.subtitleColor.withValues(alpha: 0.85),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF64748B),
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
+                        )
+                      else
+                        Text(
+                          customerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ],
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Row(
                         children: [
                           Text(
                             formatINR(total),
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.textColor,
+                              color: Color(0xFF0D1B2E),
                             ),
                           ),
                           const Spacer(),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
+                              horizontal: 8,
+                              vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: _statusColor(status).withValues(alpha: 0.10),
+                              color: _statusColor(status).withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               _formatStatus(status),
                               style: TextStyle(
-                                fontSize: 9.5,
+                                fontSize: 10,
                                 fontWeight: FontWeight.w700,
                                 color: _statusColor(status),
                               ),

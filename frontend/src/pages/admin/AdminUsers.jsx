@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { apiCreateUser, apiListUsers, apiUpdateUser, apiDeleteUser, apiResetPassword, apiSendMerchantQuotation, apiActivateMerchant, apiGetTickets, apiApproveTicket, apiGetAdminCustomServiceRequests, apiSendCustomServiceQuote, apiRejectCustomServiceRequest } from "@/lib/api";
+import { apiCreateUser, apiListUsers, apiUpdateUser, apiDeleteUser, apiApproveDeletionRequest, apiRejectDeletionRequest, apiResetPassword, apiSendMerchantQuotation, apiActivateMerchant, apiGetTickets, apiApproveTicket, apiGetAdminCustomServiceRequests, apiSendCustomServiceQuote, apiRejectCustomServiceRequest } from "@/lib/api";
 import { sanitizeEmailInput, sanitizeNameInput, validateEmail, validateSignupForm, validateNewPasswordForm, validateMobileNumber, formatMobileForApi, formatMobileForInput, EMAIL_HINT, PASSWORD_HINT, EMAIL_MAX_LENGTH, NAME_MAX_LENGTH } from "@/lib/validation";
 import { formatCurrency } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -910,6 +910,84 @@ const AdminUsers = () => {
       />
 
       <div className="space-y-6">
+        {(() => {
+          const pendingDeletions = users.filter(
+            (u) =>
+              u.deletionRequest?.status === "pending" &&
+              (roleFilter === "customer" ? u.role === "user" : u.role === "merchant")
+          );
+          if (pendingDeletions.length === 0) return null;
+          return (
+            <div className="bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-rose-600" />
+                  <h3 className="text-sm font-bold text-rose-900 dark:text-rose-200">
+                    Account Deletion Requests ({pendingDeletions.length})
+                  </h3>
+                </div>
+                <span className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
+                  Approving permanently deletes the account
+                </span>
+              </div>
+              <div className="space-y-2">
+                {pendingDeletions.map((reqUser) => (
+                  <div
+                    key={reqUser._id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-card border border-rose-100 dark:border-rose-900/40 rounded-lg px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-foreground truncate">{reqUser.name}</span>
+                        <span className="text-[11px] text-muted-foreground truncate">({reqUser.email})</span>
+                      </div>
+                      {reqUser.deletionRequest?.reason && (
+                        <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                          Reason: {reqUser.deletionRequest.reason}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px] px-2.5"
+                        onClick={async () => {
+                          try {
+                            await apiRejectDeletionRequest(reqUser._id, token);
+                            toast.success("Deletion request rejected");
+                            const res = await apiListUsers(token);
+                            setUsers(res.users || []);
+                          } catch (err) {
+                            toast.error(err?.message || "Failed to reject request");
+                          }
+                        }}
+                      >
+                        Reject
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        className="h-7 text-[11px] px-2.5"
+                        onClick={async () => {
+                          try {
+                            await apiApproveDeletionRequest(reqUser._id, token);
+                            toast.success("Account deletion approved and user deleted");
+                            setUsers((prev) => prev.filter((u) => u._id !== reqUser._id));
+                          } catch (err) {
+                            toast.error(err?.message || "Failed to delete account");
+                          }
+                        }}
+                      >
+                        Approve & Delete
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
         {/* Edit User Modal */}
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
           <DialogContent>

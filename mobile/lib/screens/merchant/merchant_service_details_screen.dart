@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../../config/api_config.dart';
 import '../../config/app_theme.dart';
 import '../../services/merchant_service.dart';
@@ -61,36 +63,55 @@ class _MerchantServiceDetailsScreenState
     }
   }
 
+  Future<void> _openEdit() async {
+    final updated = await context.push(
+      '/merchant/edit-service/${widget.serviceId}',
+      extra: _service,
+    );
+    if (updated == true) {
+      _fetchFreshDetails();
+    }
+  }
+
   Future<void> _deleteService() async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text(
           'Delete Service',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 17),
         ),
         content: Text(
           'Are you sure you want to delete this service? This action cannot be undone.',
-          style: GoogleFonts.poppins(fontSize: 13.5, color: AppTheme.subtitleColor),
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: AppTheme.subtitleColor,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               'Cancel',
-              style: GoogleFonts.poppins(color: AppTheme.subtitleColor, fontWeight: FontWeight.w600),
+              style: GoogleFonts.poppins(
+                color: AppTheme.subtitleColor,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.errorColor,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () => Navigator.pop(context, true),
             child: Text(
               'Delete',
-              style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w700),
+              style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -127,7 +148,6 @@ class _MerchantServiceDetailsScreenState
     }
   }
 
-  /// Extracts the main service cover image URL from multiple possible backend field keys.
   String _extractImageUrl(Map<String, dynamic> service) {
     final raw = (service['image'] ??
             service['coverImage'] ??
@@ -137,20 +157,9 @@ class _MerchantServiceDetailsScreenState
                 ? service['images'][0]
                 : null))
         ?.toString();
-    
-    final resolved = ApiConfig.resolveImageUrl(raw);
-
-    if (kDebugMode) {
-      debugPrint('== Merchant Service Details Image Trace ==');
-      debugPrint('Service ID: ${widget.serviceId}');
-      debugPrint('Raw Image Path from API: $raw');
-      debugPrint('Final Resolved Image URL: $resolved');
-    }
-
-    return resolved;
+    return ApiConfig.resolveImageUrl(raw);
   }
 
-  /// Formats currency numbers: 15000 -> "15,000"
   String _formatCurrency(double amount) {
     if (amount == 0) return '0';
     final numStr = amount.toStringAsFixed(0);
@@ -158,10 +167,11 @@ class _MerchantServiceDetailsScreenState
     return numStr.replaceAllMapped(reg, (Match m) => '${m[1]},');
   }
 
-  /// Formats guest capacity cleanly without malformed "-- 100 guests"
   String? _formatGuests(dynamic minG, dynamic maxG) {
-    final minVal = (minG is num) ? minG.toInt() : int.tryParse(minG?.toString() ?? '');
-    final maxVal = (maxG is num) ? maxG.toInt() : int.tryParse(maxG?.toString() ?? '');
+    final minVal =
+        (minG is num) ? minG.toInt() : int.tryParse(minG?.toString() ?? '');
+    final maxVal =
+        (maxG is num) ? maxG.toInt() : int.tryParse(maxG?.toString() ?? '');
 
     if (minVal != null && maxVal != null) {
       return '$minVal–$maxVal guests';
@@ -175,34 +185,12 @@ class _MerchantServiceDetailsScreenState
 
   Widget _buildImagePlaceholder() {
     return Container(
-      color: const Color(0xFFF1F5F9),
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: const BoxDecoration(
-                color: AppTheme.tintVioletBg,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.design_services_outlined,
-                size: 28,
-                color: AppTheme.primaryColor,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Image unavailable',
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: AppTheme.subtitleColor,
-              ),
-            ),
-          ],
+      color: AppTheme.tintVioletBg,
+      child: const Center(
+        child: Icon(
+          Icons.storefront_rounded,
+          size: 52,
+          color: AppTheme.primaryColor,
         ),
       ),
     );
@@ -210,568 +198,566 @@ class _MerchantServiceDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
-    if (_deleting) {
+    if (_deleting || (_loading && _service.isEmpty)) {
       return const Scaffold(
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: Color(0xFFF8F8FC),
         body: LoadingView(),
       );
     }
 
     final name = _service['name']?.toString() ?? 'Service Details';
-    final category = _service['category']?.toString() ?? 'General';
+    final category = (_service['category']?.toString() ?? 'General').trim();
     final numPrice = _service['price'] ?? _service['basePrice'];
-    final price = (numPrice is num) ? numPrice.toDouble() : double.tryParse(numPrice?.toString() ?? '0') ?? 0.0;
-    final desc = _service['description']?.toString() ?? '';
+    final price = (numPrice is num)
+        ? numPrice.toDouble()
+        : double.tryParse(numPrice?.toString() ?? '0') ?? 0.0;
+    final desc = (_service['description']?.toString() ?? '').trim();
     final isActive = (_service['active'] ?? _service['isActive']) == true;
     final imageUrl = _extractImageUrl(_service);
     final addOns = _service['addOns'] as List? ?? [];
     final highlights = _service['highlights'] as List? ?? [];
-    final minGuests = _service['minGuests'];
-    final maxGuests = _service['maxGuests'];
-    final guestText = _formatGuests(minGuests, maxGuests);
+    final guestText = _formatGuests(_service['minGuests'], _service['maxGuests']);
+    final location = (_service['location']?.toString() ?? '').trim();
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      body: _loading && _service.isEmpty
-          ? const LoadingView()
-          : CustomScrollView(
-              slivers: [
-                SliverAppBar(
-                  expandedHeight: 230,
-                  pinned: true,
-                  backgroundColor: AppTheme.primaryColor,
-                  leading: CircularBackIconButton(onPressed: () => context.pop()),
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: imageUrl.isNotEmpty
-                        ? Image.network(
-                            imageUrl,
-                            fit: BoxFit.cover,
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return Container(
-                                color: const Color(0xFFF1F5F9),
-                                child: const Center(
-                                  child: SizedBox(
-                                    width: 28,
-                                    height: 28,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                            errorBuilder: (context, error, stackTrace) =>
-                                _buildImagePlaceholder(),
-                          )
-                        : _buildImagePlaceholder(),
-                  ),
-                  actions: [
-                    PopupMenuButton<String>(
-                      icon: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.more_vert_rounded,
-                          color: Colors.white,
-                          size: 18,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8F8FC),
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // 1. Clean Top Bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => context.pop(),
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: AppTheme.textColor,
+                        size: 23,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Expanded(
+                      child: Text(
+                        'Service Details',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textColor,
                         ),
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      onSelected: (val) async {
-                        if (val == 'edit') {
-                          final updated = await context.push(
-                            '/merchant/edit-service/${widget.serviceId}',
-                            extra: _service,
-                          );
-                          if (updated == true) {
-                            _fetchFreshDetails();
-                          }
-                        } else if (val == 'delete') {
-                          _deleteService();
-                        }
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem<String>(
-                          value: 'edit',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.edit_outlined, size: 18, color: AppTheme.textColor),
-                              const SizedBox(width: 10),
-                              Text(
-                                'Edit Service',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppTheme.textColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        PopupMenuItem<String>(
-                          value: 'delete',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.errorColor),
-                              const SizedBox(width: 10),
-                              Text(
-                                'Delete Service',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.errorColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    ),
+                    _HeaderActionCircle(
+                      icon: Icons.edit_outlined,
+                      color: AppTheme.textColor,
+                      onTap: _openEdit,
                     ),
                     const SizedBox(width: 8),
+                    _HeaderActionCircle(
+                      icon: Icons.delete_outline_rounded,
+                      color: AppTheme.errorColor,
+                      onTap: _deleteService,
+                    ),
                   ],
                 ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Service Title & Status Badge
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                name,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.textColor,
-                                  height: 1.2,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isActive
-                                    ? const Color(0xFFDCFCE7)
-                                    : const Color(0xFFFEF3C7),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    isActive
-                                        ? Icons.check_circle_rounded
-                                        : Icons.pause_circle_filled_rounded,
-                                    size: 13,
+              ),
+
+              // 2. Scrollable Body
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Inset Rounded Hero Image
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: SizedBox(
+                          height: 195,
+                          width: double.infinity,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              imageUrl.isNotEmpty
+                                  ? Image.network(
+                                      imageUrl,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          _buildImagePlaceholder(),
+                                    )
+                                  : _buildImagePlaceholder(),
+                              Positioned(
+                                top: 12,
+                                left: 12,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
                                     color: isActive
                                         ? const Color(0xFF16A34A)
-                                        : const Color(0xFFD97706),
+                                        : const Color(0xFFF59E0B),
+                                    borderRadius: BorderRadius.circular(20),
                                   ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    isActive ? 'Active' : 'Inactive',
+                                  child: Text(
+                                    isActive ? '• Active' : '• Inactive',
                                     style: GoogleFonts.poppins(
-                                      fontSize: 12,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: isActive
-                                          ? const Color(0xFF16A34A)
-                                          : const Color(0xFFD97706),
+                                      color: Colors.white,
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
+                      ),
 
-                        const SizedBox(height: 6),
+                      const SizedBox(height: 16),
 
-                        // Category Tag
-                        if (category.isNotEmpty)
+                      // Category Pill + Price
+                      Row(
+                        children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              color: AppTheme.tintVioletBg,
-                              borderRadius: BorderRadius.circular(8),
+                              color: const Color(0xFFF1EEFA),
+                              borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
                               category,
                               style: GoogleFonts.poppins(
-                                fontSize: 12,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                                 color: AppTheme.primaryColor,
                               ),
                             ),
                           ),
+                          const Spacer(),
+                          Text(
+                            price > 0 ? '₹${_formatCurrency(price)}' : 'Free',
+                            style: GoogleFonts.poppins(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.primaryColor,
+                            ),
+                          ),
+                        ],
+                      ),
 
-                        const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
-                        // Price Display
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
+                      // Service Name
+                      Text(
+                        name,
+                        style: GoogleFonts.poppins(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.textColor,
+                          letterSpacing: -0.4,
+                          height: 1.2,
+                        ),
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      // Grouped Service Metadata Card
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFEEF2F6)),
+                        ),
+                        child: Column(
                           children: [
-                            Text(
-                              '₹',
-                              style: GoogleFonts.poppins(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.primaryColor,
-                              ),
+                            _InfoTile(
+                              icon: Icons.local_offer_outlined,
+                              label: 'Category',
+                              value: category,
                             ),
-                            Text(
-                              _formatCurrency(price),
-                              style: GoogleFonts.poppins(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.primaryColor,
+                            const Divider(
+                              height: 1,
+                              color: Color(0xFFF1F5F9),
+                            ),
+                            _InfoTile(
+                              icon: Icons.currency_rupee_rounded,
+                              label: 'Base Price',
+                              value: price > 0
+                                  ? '₹${_formatCurrency(price)}'
+                                  : 'Free',
+                            ),
+                            if (location.isNotEmpty) ...[
+                              const Divider(
                                 height: 1,
+                                color: Color(0xFFF1F5F9),
                               ),
+                              _InfoTile(
+                                icon: Icons.location_on_outlined,
+                                label: 'Location',
+                                value: location,
+                              ),
+                            ],
+                            if (guestText != null) ...[
+                              const Divider(
+                                height: 1,
+                                color: Color(0xFFF1F5F9),
+                              ),
+                              _InfoTile(
+                                icon: Icons.people_outline_rounded,
+                                label: 'Guest Capacity',
+                                value: guestText,
+                              ),
+                            ],
+                            const Divider(
+                              height: 1,
+                              color: Color(0xFFF1F5F9),
                             ),
-                            if (price == 0)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 6),
-                                child: Text(
-                                  '(Base Price)',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    color: AppTheme.subtitleColor,
-                                  ),
-                                ),
-                              ),
+                            _InfoTile(
+                              icon: isActive
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              label: 'Visibility',
+                              value: isActive
+                                  ? 'Active (Visible to customers)'
+                                  : 'Inactive (Hidden from customers)',
+                            ),
                           ],
                         ),
+                      ),
 
-                        // Guest Capacity Row
-                        if (guestText != null) ...[
-                          const SizedBox(height: 12),
-                          Row(
+                      if (desc.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFEEF2F6)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
-                                Icons.people_alt_outlined,
-                                size: 16,
-                                color: AppTheme.subtitleColor,
-                              ),
-                              const SizedBox(width: 6),
                               Text(
-                                guestText,
+                                'Description',
                                 style: GoogleFonts.poppins(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppTheme.subtitleColor,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.textColor,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                desc,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  color: const Color(0xFF475569),
+                                  height: 1.55,
                                 ),
                               ),
                             ],
                           ),
-                        ],
+                        ),
+                      ],
 
-                        const SizedBox(height: 24),
-
-                        // Description Section
-                        if (desc.isNotEmpty) ...[
-                          _buildSectionTitle('Description'),
-                          const SizedBox(height: 10),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppTheme.borderColor),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.02),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              desc,
-                              style: GoogleFonts.poppins(
-                                fontSize: 13.5,
-                                color: AppTheme.textColor,
-                                height: 1.6,
-                              ),
-                            ),
+                      if (highlights.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFEEF2F6)),
                           ),
-                          const SizedBox(height: 24),
-                        ],
-
-                        // Highlights Section
-                        if (highlights.isNotEmpty) ...[
-                          _buildSectionTitle('Highlights'),
-                          const SizedBox(height: 10),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppTheme.borderColor),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.02),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Highlights',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.textColor,
                                 ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: highlights.map((h) {
+                              ),
+                              const SizedBox(height: 8),
+                              ...highlights.map((h) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Icon(
+                                          Icons.check_circle_outline_rounded,
+                                          size: 16,
+                                          color: AppTheme.primaryColor,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            h.toString(),
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 13,
+                                              color: const Color(0xFF475569),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )),
+                            ],
+                          ),
+                        ),
+                      ],
+
+                      if (addOns.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFEEF2F6)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Add-ons',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.textColor,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              ...addOns.map((a) {
+                                final title = a is Map
+                                    ? (a['name'] ?? a['title'] ?? 'Add-on')
+                                        .toString()
+                                    : a.toString();
+                                final addOnPrice = a is Map
+                                    ? ((a['price'] as num?)?.toDouble() ?? 0.0)
+                                    : 0.0;
                                 return Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
+                                  padding: const EdgeInsets.only(bottom: 6),
                                   child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Container(
-                                        padding: const EdgeInsets.all(2),
-                                        margin: const EdgeInsets.only(top: 2),
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFFDCFCE7),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.check_rounded,
-                                          size: 13,
-                                          color: Color(0xFF16A34A),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
                                       Expanded(
                                         child: Text(
-                                          h.toString(),
+                                          title,
                                           style: GoogleFonts.poppins(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w500,
+                                            fontSize: 13,
                                             color: AppTheme.textColor,
-                                            height: 1.4,
+                                            fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                       ),
+                                      if (addOnPrice > 0)
+                                        Text(
+                                          '+₹${_formatCurrency(addOnPrice)}',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppTheme.primaryColor,
+                                          ),
+                                        ),
                                     ],
                                   ),
                                 );
-                              }).toList(),
-                            ),
+                              }),
+                            ],
                           ),
-                          const SizedBox(height: 24),
-                        ],
-
-                        // Add-Ons Section
-                        if (addOns.isNotEmpty) ...[
-                          _buildSectionTitle('Add-Ons'),
-                          const SizedBox(height: 10),
-                          Column(
-                            children: addOns.map((ao) {
-                              final aoMap = ao as Map<String, dynamic>? ?? {};
-                              final aoName = aoMap['name']?.toString() ?? 'Add-On';
-                              final aoNumPrice = aoMap['price'];
-                              final aoPrice = (aoNumPrice is num)
-                                  ? aoNumPrice.toDouble()
-                                  : double.tryParse(aoNumPrice?.toString() ?? '0') ?? 0.0;
-
-                              return Container(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: AppTheme.borderColor),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.02),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 38,
-                                      height: 38,
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.tintVioletBg,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Icon(
-                                        Icons.extension_outlined,
-                                        size: 20,
-                                        color: AppTheme.primaryColor,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            aoName,
-                                            style: GoogleFonts.poppins(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppTheme.textColor,
-                                            ),
-                                          ),
-                                          Text(
-                                            'Optional extra',
-                                            style: GoogleFonts.poppins(
-                                              fontSize: 12,
-                                              color: AppTheme.subtitleColor,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Text(
-                                      '+ ₹${_formatCurrency(aoPrice)}',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppTheme.primaryColor,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                          const SizedBox(height: 24),
-                        ],
-
-                        // Compact Actions
-                        Row(
-                          children: [
-                            Expanded(
-                              child: SizedBox(
-                                height: 50,
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: Ink(
-                                    decoration: BoxDecoration(
-                                      gradient: AppTheme.gradientPrimary,
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    child: InkWell(
-                                      onTap: () async {
-                                        final updated = await context.push(
-                                          '/merchant/edit-service/${widget.serviceId}',
-                                          extra: _service,
-                                        );
-                                        if (updated == true) {
-                                          _fetchFreshDetails();
-                                        }
-                                      },
-                                      borderRadius: BorderRadius.circular(14),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          const Icon(Icons.edit_outlined, size: 18, color: Colors.white),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            'Edit Service',
-                                            style: GoogleFonts.poppins(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: SizedBox(
-                                height: 50,
-                                child: OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: AppTheme.errorColor, width: 1.5),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  onPressed: _deleteService,
-                                  icon: const Icon(
-                                    Icons.delete_outline_rounded,
-                                    size: 18,
-                                    color: AppTheme.errorColor,
-                                  ),
-                                  label: Text(
-                                    'Delete',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.errorColor,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
                         ),
-
-                        const SizedBox(height: 32),
                       ],
-                    ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-    );
-  }
+              ),
 
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: GoogleFonts.poppins(
-        fontSize: 16,
-        fontWeight: FontWeight.w700,
-        color: AppTheme.textColor,
+              // 3. Sticky Bottom Action Bar
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(
+                    top: BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 46,
+                          child: OutlinedButton.icon(
+                            onPressed: _openEdit,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.primaryColor,
+                              side: const BorderSide(
+                                color: AppTheme.primaryColor,
+                                width: 1.3,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            label: Text(
+                              'Edit Service',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SizedBox(
+                          height: 46,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.errorColor,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: _deleteService,
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              'Delete',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class CircularBackIconButton extends StatelessWidget {
-  final VoidCallback onPressed;
+class _HeaderActionCircle extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
 
-  const CircularBackIconButton({super.key, required this.onPressed});
+  const _HeaderActionCircle({
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Icon(icon, size: 19, color: color),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.35),
-          shape: BoxShape.circle,
-        ),
-        child: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20),
-          onPressed: onPressed,
-          padding: EdgeInsets.zero,
-        ),
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1EEFA),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 17, color: AppTheme.primaryColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.subtitleColor,
+                  ),
+                ),
+                Text(
+                  value,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

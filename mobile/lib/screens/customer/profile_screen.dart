@@ -543,7 +543,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               _CleanMenuTile(
                 icon: Icons.delete_outline_rounded,
-                title: 'Delete Account',
+                title: 'Request Delete Account',
                 isDestructive: true,
                 showDivider: false,
                 onTap: () => context.push('/account-deletion'),

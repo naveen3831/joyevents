@@ -195,14 +195,27 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  // Delete Account
-  Future<void> deleteAccount(String password) async {
+  // Request Account Deletion (awaits admin approval before deletion)
+  Future<void> deleteAccount(String password, {String reason = ''}) async {
     try {
       await _apiService.dio.post(
         ApiConfig.deleteAccount,
-        data: {'password': password},
+        data: {
+          'password': password,
+          if (reason.trim().isNotEmpty) 'reason': reason.trim(),
+        },
       );
-      await logout();
+      await getMe();
+    } catch (e) {
+      throw ApiService.parseError(e);
+    }
+  }
+
+  // Cancel Pending Account Deletion Request
+  Future<void> cancelDeletionRequest() async {
+    try {
+      await _apiService.dio.post('/auth/cancel-account-deletion');
+      await getMe();
     } catch (e) {
       throw ApiService.parseError(e);
     }

@@ -316,7 +316,7 @@ export const deleteUser = async (req, res) => {
 export const deleteSelfAccount = async (req, res) => {
   try {
     const userId = req.user._id;
-    const { password } = req.body || {};
+    const { password, reason } = req.body || {};
 
     const user = await User.findById(userId);
     if (!user) {
@@ -327,19 +327,116 @@ export const deleteSelfAccount = async (req, res) => {
     }
 
     if (!password) {
-      return badRequest(res, "Please enter your password to confirm account deletion.");
+      return badRequest(res, "Please enter your password to confirm your account deletion request.");
     }
 
     const isValidPassword = await bcrypt.compare(password, user.passwordHash);
     if (!isValidPassword) {
-      return res.status(401).json({ error: "Incorrect password. Account deletion cancelled." });
+      return res.status(401).json({ error: "Incorrect password. Request cancelled." });
+    }
+
+    user.deletionRequest = {
+      status: "pending",
+      reason: typeof reason === "string" ? reason.trim().slice(0, 500) : "",
+      requestedAt: new Date(),
+    };
+    await user.save();
+
+    res.json({
+      success: true,
+      pendingApproval: true,
+      deletionRequest: user.deletionRequest,
+      message: "Your account deletion request has been submitted and is pending admin approval.",
+    });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to submit account deletion request. Please try again later." });
+  }
+};
+
+export const cancelAccountDeletionRequest = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    user.deletionRequest = {
+      status: "none",
+      reason: "",
+      requestedAt: undefined,
+      reviewedAt: undefined,
+      reviewedBy: undefined,
+    };
+    await user.save();
+
+    res.json({
+      success: true,
+      deletionRequest: user.deletionRequest,
+      message: "Account deletion request cancelled.",
+    });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to cancel account deletion request." });
+  }
+};
+
+export const listDeletionRequests = async (_req, res) => {
+  try {
+    const users = await User.find({
+      "deletionRequest.status": { $in: ["pending", "rejected"] },
+    })
+      .select("-passwordHash -resetPasswordToken -resetPasswordExpires -fcmTokens")
+      .sort({ "deletionRequest.requestedAt": -1 });
+
+    res.json({ requests: users });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch account deletion requests." });
+  }
+};
+
+export const approveDeletionRequest = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const targetUser = await User.findById(userId);
+    if (!targetUser) {
+      return res.status(404).json({ error: "User not found" });
+    }
+    if (targetUser.role === "admin") {
+      return res.status(403).json({ error: "System Admin account cannot be deleted." });
     }
 
     await User.findByIdAndDelete(userId);
-
-    res.json({ success: true, message: "Your account has been deleted successfully." });
+    res.json({
+      success: true,
+      message: `${targetUser.role === "merchant" ? "Merchant" : "User"} account approved and permanently deleted.`,
+    });
   } catch (err) {
-    res.status(500).json({ error: "Failed to delete account. Please try again later." });
+    res.status(500).json({ error: "Failed to approve account deletion." });
+  }
+};
+
+export const rejectDeletionRequest = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const targetUser = await User.findById(userId);
+    if (!targetUser) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    targetUser.deletionRequest = {
+      ...(targetUser.deletionRequest?.toObject?.() || targetUser.deletionRequest || {}),
+      status: "rejected",
+      reviewedAt: new Date(),
+      reviewedBy: req.user._id,
+    };
+    await targetUser.save();
+
+    res.json({
+      success: true,
+      deletionRequest: targetUser.deletionRequest,
+      message: "Account deletion request rejected.",
+    });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to reject account deletion request." });
   }
 };
 

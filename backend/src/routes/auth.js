@@ -25,6 +25,11 @@ router.patch("/profile", verifyToken, upload.single("avatar"), authController.up
 router.delete("/users/:id", verifyToken, requireRole("admin"), authController.deleteUser);
 router.delete("/me", verifyToken, authController.deleteSelfAccount);
 router.post("/delete-account", verifyToken, authController.deleteSelfAccount);
+router.post("/request-account-deletion", verifyToken, authController.deleteSelfAccount);
+router.post("/cancel-account-deletion", verifyToken, authController.cancelAccountDeletionRequest);
+router.get("/admin/deletion-requests", verifyToken, requireRole("admin"), authController.listDeletionRequests);
+router.post("/admin/deletion-requests/:userId/approve", verifyToken, requireRole("admin"), authController.approveDeletionRequest);
+router.post("/admin/deletion-requests/:userId/reject", verifyToken, requireRole("admin"), authController.rejectDeletionRequest);
 router.post("/change-password", verifyToken, authSensitiveLimiter, authController.changePassword);
 router.patch("/admin/reset-password/:userId", verifyToken, requireRole("admin"), authController.adminResetPassword);
 router.get("/test", authController.test);

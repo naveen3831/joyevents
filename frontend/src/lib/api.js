@@ -631,6 +631,28 @@ export async function apiDeleteUser(id, token) {
     }
     return res.json();
 }
+export async function apiApproveDeletionRequest(userId, token) {
+    const res = await fetch(`${API_URL}/api/auth/admin/deletion-requests/${userId}/approve`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error || "Failed to approve account deletion");
+    }
+    return res.json();
+}
+export async function apiRejectDeletionRequest(userId, token) {
+    const res = await fetch(`${API_URL}/api/auth/admin/deletion-requests/${userId}/reject`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error || "Failed to reject account deletion request");
+    }
+    return res.json();
+}
 // Admin: Reset password for any user
 export async function apiResetPassword(userId, newPassword, token) {
     const pwdErr = validateNewPasswordForm(newPassword);

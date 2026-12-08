@@ -54,4 +54,22 @@ class NotificationService {
       throw ApiService.parseError(e);
     }
   }
+
+  // Delete single notification (/api/notifications/:id)
+  Future<void> deleteNotification(String id) async {
+    try {
+      await _apiService.dio.delete('${ApiConfig.notifications}/$id');
+    } catch (e) {
+      throw ApiService.parseError(e);
+    }
+  }
+
+  // Clear all notifications (/api/notifications/clear-all)
+  Future<void> clearAllNotifications() async {
+    try {
+      await _apiService.dio.delete('${ApiConfig.notifications}/clear-all');
+    } catch (e) {
+      throw ApiService.parseError(e);
+    }
+  }
 }

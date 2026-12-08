@@ -66,6 +66,25 @@ router.patch("/read-all", verifyToken, async (req, res) => {
   }
 });
 
+// Clear all notifications for authenticated user
+router.delete("/", verifyToken, async (req, res) => {
+  try {
+    await Notification.deleteMany({ userId: req.user._id });
+    res.json({ message: "All notifications cleared" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to clear notifications" });
+  }
+});
+
+router.delete("/clear-all", verifyToken, async (req, res) => {
+  try {
+    await Notification.deleteMany({ userId: req.user._id });
+    res.json({ message: "All notifications cleared" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to clear notifications" });
+  }
+});
+
 // Delete a notification
 router.delete("/:id", verifyToken, async (req, res) => {
   try {
