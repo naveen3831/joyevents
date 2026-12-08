@@ -219,11 +219,13 @@ class _OnboardingSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
           visual,
           const SizedBox(height: 28),
           Container(
@@ -265,6 +267,7 @@ class _OnboardingSlide extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -373,6 +376,7 @@ class _DiscoverEventsVisual extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -630,6 +634,7 @@ class _MiniChip extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }
