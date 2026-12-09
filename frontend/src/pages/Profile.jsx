@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { User, Edit2, Save, X, Shield, Store, UserCircle, Wallet, Gift, Sparkles, Calendar, ShieldCheck, Mail, CheckCircle, LogOut, ChevronRight, Ticket, Heart, Settings as SettingsIcon, HelpCircle, FileText } from "lucide-react";
+import { User, Edit2, Save, X, Shield, Store, UserCircle, Wallet, Gift, Sparkles, Calendar, ShieldCheck, Mail, CheckCircle, LogOut, ChevronRight, Ticket, Heart, Settings as SettingsIcon, HelpCircle, FileText, Trash2, Megaphone, BarChart3, QrCode, Inbox } from "lucide-react";
+import { apiDeleteSelfAccount, apiCancelAccountDeletion } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useEffect, useState } from "react";
@@ -27,6 +28,49 @@ const Profile = () => {
     const [name, setName] = useState("");
     const [loading, setLoading] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deletePassword, setDeletePassword] = useState("");
+    const [deleteReason, setDeleteReason] = useState("");
+    const [deleteConfirmText, setDeleteConfirmText] = useState("");
+    const [deleteLoading, setDeleteLoading] = useState(false);
+
+    const handleRequestDeletion = async () => {
+        if (!deletePassword) {
+            toast.error("Please enter your password to confirm");
+            return;
+        }
+        if (deleteConfirmText.trim().toUpperCase() !== "DELETE") {
+            toast.error("Please type DELETE in capital letters to confirm");
+            return;
+        }
+        setDeleteLoading(true);
+        try {
+            await apiDeleteSelfAccount(deletePassword, token, deleteReason.trim());
+            updateUser({ deletionRequestStatus: "pending", deletionRequestReason: deleteReason.trim() });
+            toast.success("Account deletion request submitted. Pending admin approval.");
+            setShowDeleteModal(false);
+            setDeletePassword("");
+            setDeleteReason("");
+            setDeleteConfirmText("");
+        } catch (err) {
+            toast.error(err?.message || "Failed to submit deletion request");
+        } finally {
+            setDeleteLoading(false);
+        }
+    };
+
+    const handleCancelDeletion = async () => {
+        setDeleteLoading(true);
+        try {
+            await apiCancelAccountDeletion(token);
+            updateUser({ deletionRequestStatus: "none", deletionRequestReason: "" });
+            toast.success("Account deletion request cancelled.");
+        } catch (err) {
+            toast.error(err?.message || "Failed to cancel deletion request");
+        } finally {
+            setDeleteLoading(false);
+        }
+    };
 
     const handleLogout = () => {
         sessionStorage.setItem("forceLoginNoRedirect", "1");
@@ -310,6 +354,44 @@ const Profile = () => {
                         </div>
                     </div>
 
+                    {/* Merchant Tools & Pages (All remaining merchant pages) */}
+                    {user?.role === "merchant" && (
+                        <div className="space-y-3.5 pt-4 border-t border-border/60">
+                            <div className="flex items-center gap-2 pb-0.5">
+                                <Store className="h-4.5 w-4.5 text-primary" />
+                                <h3 className="font-semibold text-base text-foreground">Merchant Tools & Pages</h3>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                {[
+                                    { to: "/merchant-dashboard/marketing", label: "Marketing Tools", icon: Megaphone },
+                                    { to: "/merchant-dashboard/ai-recommendations", label: "AI Reach Stats", icon: Sparkles },
+                                    { to: "/merchant-dashboard/analytics", label: "Event Analytics", icon: BarChart3 },
+                                    { to: "/merchant-dashboard/qr-codes", label: "QR Codes", icon: QrCode },
+                                    { to: "/merchant-dashboard/inbox", label: "Inbox", icon: Inbox },
+                                    { to: "/merchant-dashboard/ticket-validation", label: "Ticket Validation", icon: Ticket },
+                                    { to: "/merchant-dashboard/settings", label: "Settings", icon: SettingsIcon },
+                                ].map((item) => {
+                                    const Icon = item.icon;
+                                    return (
+                                        <Link
+                                            key={item.to}
+                                            to={item.to}
+                                            className="flex items-center justify-between px-3.5 py-3 rounded-xl border border-border/70 bg-card hover:bg-secondary/50 hover:border-primary/40 transition-all"
+                                        >
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                    <Icon className="h-4 w-4" />
+                                                </div>
+                                                <span className="text-sm font-medium text-foreground truncate">{item.label}</span>
+                                            </div>
+                                            <ChevronRight className="h-4 w-4 text-muted-foreground/60 shrink-0" />
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
                     {/* Account Options & Shortcuts */}
                     <div className="space-y-3.5 pt-4 border-t border-border/60">
                         <div className="flex items-center gap-2 pb-0.5">
@@ -398,6 +480,46 @@ const Profile = () => {
                         </div>
                     </div>
 
+                    {/* Account Deletion Request Section (User & Partner, Mobile + Desktop) */}
+                    {user.role !== "admin" && (
+                        <div className="pt-4 border-t border-border/60">
+                            {user.deletionRequestStatus === "pending" ? (
+                                <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="space-y-0.5">
+                                        <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
+                                            Account Deletion Pending
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            Your deletion request is awaiting admin review.
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={deleteLoading}
+                                        onClick={handleCancelDeletion}
+                                        className="rounded-xl h-9 text-xs font-semibold shrink-0"
+                                    >
+                                        {deleteLoading ? "Cancelling..." : "Cancel Request"}
+                                    </Button>
+                                </div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDeleteModal(true)}
+                                    className="w-full h-12 px-4 rounded-xl border border-border/70 bg-secondary/30 hover:bg-rose-500/5 hover:border-rose-500/30 text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400 font-semibold text-sm flex items-center justify-between transition-all cursor-pointer"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <Trash2 className="h-4.5 w-4.5 shrink-0" />
+                                        <span>Request Account Deletion</span>
+                                    </div>
+                                    <ChevronRight className="h-4 w-4 shrink-0 opacity-60" />
+                                </button>
+                            )}
+                        </div>
+                    )}
+
                     {/* Dedicated Red Logout Row Button (At bottom of Account options) */}
                     <div className="pt-4 border-t border-border/60">
                         <button
@@ -436,6 +558,58 @@ const Profile = () => {
                             className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-10 text-xs font-semibold cursor-pointer"
                         >
                             Logout
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            {/* Request Account Deletion Modal */}
+            <AlertDialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
+                <AlertDialogContent className="inset-0 left-0 top-0 translate-x-0 translate-y-0 w-screen h-[100dvh] max-w-none rounded-none flex flex-col justify-between p-6 sm:inset-auto sm:left-[50%] sm:top-[50%] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:h-auto sm:max-w-md sm:rounded-2xl">
+                    <div>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-lg sm:text-base">
+                                <Trash2 className="h-5 w-5" /> Request Account Deletion
+                            </AlertDialogTitle>
+                            <AlertDialogDescription className="text-sm pt-2 text-muted-foreground leading-relaxed">
+                                This will submit an account deletion request for admin approval. Enter your password and type <strong>DELETE</strong> to confirm.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <div className="space-y-3.5 py-5">
+                            <Input
+                                type="password"
+                                placeholder="Enter your password"
+                                value={deletePassword}
+                                onChange={(e) => setDeletePassword(e.target.value)}
+                                className="h-11 rounded-xl text-sm"
+                            />
+                            <Input
+                                placeholder="Reason (optional)"
+                                value={deleteReason}
+                                onChange={(e) => setDeleteReason(e.target.value)}
+                                className="h-11 rounded-xl text-sm"
+                            />
+                            <Input
+                                placeholder='Type "DELETE" to confirm'
+                                value={deleteConfirmText}
+                                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                                className="h-11 rounded-xl text-sm"
+                            />
+                        </div>
+                    </div>
+                    <AlertDialogFooter className="gap-2 sm:gap-0 pt-2">
+                        <AlertDialogCancel className="rounded-xl h-10 text-xs font-semibold cursor-pointer">
+                            Cancel
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={(e) => {
+                                e.preventDefault();
+                                handleRequestDeletion();
+                            }}
+                            disabled={deleteLoading}
+                            className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-10 text-xs font-semibold cursor-pointer"
+                        >
+                            {deleteLoading ? "Submitting..." : "Submit Request"}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

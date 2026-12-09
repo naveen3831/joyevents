@@ -209,12 +209,12 @@ const CustomerServiceDetail = () => {
     return (<CustomerLayout>
       <div className="min-h-screen">
         {/* Back navigation */}
-        <div className="px-3 sm:px-6 lg:px-12 pt-4 sm:pt-6">
+        <div className="px-3 sm:px-6 lg:px-12 pt-3 sm:pt-6">
           <PageHeader title="Service Details" onBack={goBack} />
         </div>
 
         {/* Split layout */}
-        <div className="flex flex-col lg:flex-row min-h-[calc(100vh-4rem)] px-3 sm:px-6 lg:px-12 gap-4 sm:gap-8 pb-8 sm:pb-12 mt-4 sm:mt-6">
+        <div className="flex flex-col lg:flex-row min-h-[calc(100vh-4rem)] px-3 sm:px-6 lg:px-12 gap-4 sm:gap-8 pb-24 sm:pb-12 mt-3 sm:mt-6">
 
           {/* LEFT — Image + Info */}
           <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.15 }} className="lg:w-1/2 bg-card rounded-2xl border border-border overflow-hidden flex flex-col">

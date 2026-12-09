@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../config/app_theme.dart';
 import '../../models/notification_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/firebase_notification_service.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/customer_app_bar.dart';
 import '../../widgets/empty_state.dart';
@@ -26,11 +29,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   int _unreadCount = 0;
   bool _isLoading = true;
   String? _errorMessage;
+  StreamSubscription<RemoteMessage>? _fcmSub;
 
   @override
   void initState() {
     super.initState();
     _fetchNotifications();
+    _fcmSub = FirebaseNotificationService().onForegroundMessage.listen((_) {
+      if (mounted) _fetchNotifications();
+    });
+  }
+
+  @override
+  void dispose() {
+    _fcmSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchNotifications() async {

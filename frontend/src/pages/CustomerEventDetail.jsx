@@ -359,7 +359,7 @@ const CustomerEventDetail = () => {
 
     return (
         <CustomerLayout>
-            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-5 font-sans text-slate-900 dark:text-slate-100">
+            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-24 md:py-5 font-sans text-slate-900 dark:text-slate-100">
                 
                 {/* Back Navigation */}
                 <PageHeader

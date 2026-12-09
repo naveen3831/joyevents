@@ -254,15 +254,8 @@ export const MerchantTopHeader = ({ onSidebarToggle }) => {
 
   return (
     <header className="sticky top-0 z-40 h-14 w-full bg-card/95 backdrop-blur-md border-b border-border/70 px-4 sm:px-6 flex items-center justify-between shrink-0 font-sans">
-      {/* Left section: Sidebar toggle & Breadcrumbs */}
+      {/* Left section: Breadcrumbs */}
       <div className="flex items-center gap-3 min-w-0">
-        <button
-          onClick={onSidebarToggle}
-          className="lg:hidden flex items-center justify-center h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-          aria-label="Toggle sidebar menu"
-        >
-          <Menu className="h-4.5 w-4.5" />
-        </button>
 
         <div className="flex items-center gap-2">
           <Link to="/merchant-dashboard" className="hidden sm:flex items-center gap-2 group">
@@ -271,7 +264,16 @@ export const MerchantTopHeader = ({ onSidebarToggle }) => {
             </div>
           </Link>
 
-          <span className="sm:hidden font-bold text-sm text-foreground tracking-tight">Merchant Portal</span>
+          <Link to="/merchant-dashboard" className="sm:hidden flex items-center gap-2.5">
+            <img
+              src="/eventoza-icon.png"
+              alt="EVENTOZA"
+              className="h-9 w-9 rounded-lg object-cover"
+            />
+            <span className="font-extrabold text-lg tracking-wider text-foreground">
+              EVENTOZA
+            </span>
+          </Link>
 
           <nav className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground font-medium truncate">
             {breadcrumbs.map((crumb, idx) => (
@@ -427,55 +429,6 @@ export const MerchantTopHeader = ({ onSidebarToggle }) => {
 
         {/* Notifications Bell */}
         <NotificationBell buttonClassName="w-8 h-8 rounded-lg border-none bg-muted/50 hover:bg-muted" iconClassName="h-4 w-4" />
-
-        {/* Merchant Profile Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-2.5 p-1 rounded-lg hover:bg-muted/70 transition-colors focus:outline-none cursor-pointer">
-              <Avatar className="h-7 w-7 border border-border/80 overflow-hidden shrink-0">
-                {userAvatar ? (
-                  <img src={userAvatar} alt={userName} className="h-full w-full object-cover rounded-full" />
-                ) : (
-                  <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
-                    {userInitials}
-                  </AvatarFallback>
-                )}
-              </Avatar>
-              <div className="hidden sm:flex flex-col text-left min-w-0">
-                <span className="text-xs font-semibold text-foreground leading-none truncate max-w-[120px]">
-                  {userName}
-                </span>
-                <span className="text-[10px] text-muted-foreground leading-none mt-0.5 uppercase tracking-wider font-medium">
-                  Merchant
-                </span>
-              </div>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 p-1.5 bg-card border-border shadow-lg rounded-xl text-foreground">
-            <DropdownMenuLabel className="px-2.5 py-1.5">
-              <p className="text-xs font-semibold text-foreground truncate">{userName}</p>
-              <p className="text-[11px] text-muted-foreground truncate font-normal">{userEmail}</p>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator className="my-1 bg-border/60" />
-            <DropdownMenuItem asChild className="px-2.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer hover:bg-muted">
-              <Link to="/merchant-dashboard/profile" className="flex items-center gap-2">
-                <User className="h-3.5 w-3.5 text-muted-foreground" /> My Profile
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="px-2.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer hover:bg-muted">
-              <Link to="/merchant-dashboard/settings" className="flex items-center gap-2">
-                <Settings className="h-3.5 w-3.5 text-muted-foreground" /> Account Settings
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator className="my-1 bg-border/60" />
-            <DropdownMenuItem
-              onClick={handleLogout}
-              className="px-2.5 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 rounded-lg cursor-pointer hover:bg-rose-500/10 focus:bg-rose-500/10"
-            >
-              <LogOut className="h-3.5 w-3.5 mr-2 text-rose-600 dark:text-rose-400" /> Logout
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
     </header>
   );

@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Bell, Trash2 } from "lucide-react";
+import { Bell, Trash2, X, CheckCheck } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 import { apiGetNotifications, apiMarkNotificationAsRead, apiMarkAllNotificationsAsRead, apiDeleteNotification } from "@/lib/api";
+import { useRealtimeEvent } from "@/hooks/useRealtimeEvent";
 import { formatDistanceToNow } from "date-fns";
 
 const NotificationBell = ({ buttonClassName = "", iconClassName = "" }) => {
@@ -17,6 +18,14 @@ const NotificationBell = ({ buttonClassName = "", iconClassName = "" }) => {
     const [loading, setLoading] = useState(false);
 
     const containerRef = useRef(null);
+
+    useRealtimeEvent("notification:created", (payload) => {
+        if (!token) return;
+        setUnreadCount((prev) => prev + 1);
+        if (payload && payload._id) {
+            setNotifications((prev) => [payload, ...prev.filter((n) => n._id !== payload._id)].slice(0, 10));
+        }
+    });
 
     // Close notification dropdown whenever user navigates to another page
     useEffect(() => {
@@ -168,8 +177,12 @@ const NotificationBell = ({ buttonClassName = "", iconClassName = "" }) => {
         if (!token)
             return;
         try {
+            const target = notifications.find(n => n._id === id);
             await apiDeleteNotification(id, token);
             setNotifications(prev => prev.filter(n => n._id !== id));
+            if (target?.status === "unread") {
+                setUnreadCount(prev => Math.max(0, prev - 1));
+            }
         }
         catch (error) {
         }
@@ -189,53 +202,117 @@ const NotificationBell = ({ buttonClassName = "", iconClassName = "" }) => {
 
             <AnimatePresence>
                 {isOpen && (
-                    <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }} transition={{ duration: 0.15 }} className="absolute right-0 mt-2 w-80 max-h-[520px] overflow-y-auto bg-card text-card-foreground border border-border rounded-xl shadow-elevated z-50 flex flex-col">
+                    <motion.div
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 12 }}
+                        transition={{ duration: 0.18, ease: "easeOut" }}
+                        className="fixed inset-0 z-[100] flex flex-col bg-background text-foreground sm:absolute sm:inset-auto sm:right-0 sm:mt-2 sm:w-96 sm:max-h-[520px] sm:rounded-2xl sm:border sm:border-border sm:bg-card sm:text-card-foreground sm:shadow-elevated overflow-hidden"
+                    >
                         {/* Header */}
-                        <div className="flex items-center justify-between px-4 py-3 border-b sticky top-0 bg-card z-10">
-                            <div className="flex items-center gap-2">
-                                <Bell className="h-4 w-4 text-primary" />
-                                <h3 className="font-semibold text-sm">Notifications</h3>
-                                {unreadCount > 0 && (<span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                                    {unreadCount}
-                                </span>)}
+                        <div className="flex items-center justify-between px-4 py-3.5 sm:py-3 border-b border-border/80 bg-background/95 sm:bg-card backdrop-blur-sm shrink-0">
+                            <div className="flex items-center gap-2.5">
+                                <h3 className="font-semibold text-base sm:text-sm tracking-tight">Notifications</h3>
+                                {unreadCount > 0 && (
+                                    <span className="bg-primary/10 text-primary text-xs sm:text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                                        {unreadCount} new
+                                    </span>
+                                )}
                             </div>
-                            {unreadCount > 0 && (<Button variant="ghost" size="sm" onClick={handleMarkAllAsRead} className="h-7 text-xs text-primary">
-                                Mark all read
-                            </Button>)}
+                            <div className="flex items-center gap-1">
+                                {unreadCount > 0 && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={handleMarkAllAsRead}
+                                        className="h-8 px-2.5 text-xs font-medium text-primary hover:text-primary hover:bg-primary/10 gap-1.5"
+                                    >
+                                        <CheckCheck className="h-3.5 w-3.5" />
+                                        Mark all read
+                                    </Button>
+                                )}
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => setIsOpen(false)}
+                                    className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground sm:hidden"
+                                    aria-label="Close notifications"
+                                >
+                                    <X className="h-5 w-5" />
+                                </Button>
+                            </div>
                         </div>
 
-                        <div className="flex-1">
-                            {loading ? (<div className="p-6 text-center text-sm text-muted-foreground">
-                                <div className="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2" />
-                                Loading…
-                            </div>) : notifications.length === 0 ? (<div className="p-8 text-center">
-                                <Bell className="h-8 w-8 text-muted-foreground/30 mx-auto mb-2" />
-                                <p className="text-sm text-muted-foreground">You're all caught up!</p>
-                            </div>) : (notifications.map((notification) => (<motion.div key={notification._id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className={`px-4 py-3 border-b last:border-0 hover:bg-secondary/40 transition-colors cursor-pointer ${notification.status === "unread" ? "bg-primary/5 border-l-2 border-l-primary" : ""}`} onClick={() => handleNotificationClick(notification)}>
-                                <div className="flex items-start gap-3">
-                                    <div className="mt-0.5 shrink-0">
-                                        {notification.status === "unread"
-                                            ? <span className="block h-2 w-2 rounded-full bg-primary mt-1.5" />
-                                            : <span className="block h-2 w-2 rounded-full bg-muted-foreground/30 mt-1.5" />}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <p className={`text-sm leading-snug ${notification.status === "unread" ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                                                {notification.title}
-                                            </p>
-                                            <button onClick={(e) => { e.stopPropagation(); handleDelete(notification._id); }} className="shrink-0 text-muted-foreground/50 hover:text-red-500 transition-colors p-0.5">
-                                                <Trash2 className="h-3 w-3" />
-                                            </button>
-                                        </div>
-                                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-                                            {notification.message}
-                                        </p>
-                                        <span className="text-[10px] text-muted-foreground/60 mt-1 block">
-                                            {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
-                                        </span>
-                                    </div>
+                        {/* Notification List */}
+                        <div className="flex-1 overflow-y-auto divide-y divide-border/60">
+                            {loading ? (
+                                <div className="flex flex-col items-center justify-center py-16 px-4 text-sm text-muted-foreground">
+                                    <div className="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full mb-3" />
+                                    <span>Loading notifications…</span>
                                 </div>
-                            </motion.div>)))}
+                            ) : notifications.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center py-20 sm:py-12 px-6 text-center">
+                                    <div className="h-12 w-12 rounded-full bg-secondary/80 flex items-center justify-center mb-3">
+                                        <Bell className="h-5 w-5 text-muted-foreground/60" />
+                                    </div>
+                                    <p className="text-sm font-medium text-foreground">You're all caught up</p>
+                                    <p className="text-xs text-muted-foreground mt-1">New updates and alerts will appear here.</p>
+                                </div>
+                            ) : (
+                                notifications.map((notification) => (
+                                    <motion.div
+                                        key={notification._id}
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 1 }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        className={`px-4 py-4 sm:py-3.5 hover:bg-secondary/40 active:bg-secondary/60 transition-colors cursor-pointer ${
+                                            notification.status === "unread" ? "bg-primary/[0.04]" : ""
+                                        }`}
+                                        onClick={() => handleNotificationClick(notification)}
+                                    >
+                                        <div className="flex items-start gap-3">
+                                            <div className="mt-1.5 shrink-0">
+                                                <span
+                                                    className={`block h-2 w-2 rounded-full ${
+                                                        notification.status === "unread"
+                                                            ? "bg-primary"
+                                                            : "bg-transparent"
+                                                    }`}
+                                                />
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <p
+                                                        className={`text-sm leading-snug ${
+                                                            notification.status === "unread"
+                                                                ? "font-semibold text-foreground"
+                                                                : "font-medium text-foreground/80"
+                                                        }`}
+                                                    >
+                                                        {notification.title}
+                                                    </p>
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleDelete(notification._id);
+                                                        }}
+                                                        className="shrink-0 text-muted-foreground/40 hover:text-destructive transition-colors p-1 -mr-1 rounded-md"
+                                                        aria-label="Delete notification"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                                <p className="text-xs sm:text-[13px] text-muted-foreground mt-1 leading-relaxed line-clamp-3 sm:line-clamp-2">
+                                                    {notification.message}
+                                                </p>
+                                                <span className="text-[11px] text-muted-foreground/60 mt-1.5 block">
+                                                    {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                ))
+                            )}
                         </div>
                     </motion.div>
                 )}

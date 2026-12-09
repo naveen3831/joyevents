@@ -373,42 +373,44 @@ const MyRequests = () => {
       <section className="py-2 sm:py-6">
         <div className="w-full space-y-6">
           {/* Header */}
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }}>
-            <div className="flex items-center justify-between flex-wrap gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-primary text-primary-foreground shadow-glow">
-                  <Ticket className="h-5 w-5"/>
-                </div>
-                <div>
-                  <h1 className="font-display text-xl sm:text-2xl font-bold text-foreground">
-                    My <span className="text-gradient">Bookings & Enquiries</span>
-                  </h1>
-                  <p className="text-muted-foreground text-sm">View your booking requests, custom service enquiries, and quotations</p>
-                </div>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+                  Bookings
+                </h1>
+                <p className="text-muted-foreground text-xs sm:text-sm mt-0.5 leading-snug">
+                  Track your booking requests and custom service enquiries
+                </p>
               </div>
 
-              <Button onClick={() => navigate("/customer-dashboard/request-custom-service")} className="bg-gradient-primary text-white font-semibold shadow-glow min-h-[42px] rounded-xl px-5">
-                <Sparkles className="h-4 w-4 mr-2" /> Request Custom Service
+              <Button
+                onClick={() => navigate("/customer-dashboard/request-custom-service")}
+                size="sm"
+                className="bg-gradient-primary text-white font-medium shadow-sm h-9 rounded-lg px-3.5 shrink-0"
+              >
+                <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                Request Custom Service
               </Button>
             </div>
 
-            {/* Level 1 Primary Tabs */}
-            <div className="flex items-center gap-3 border-b border-border/70 pb-3 mt-4">
+            {/* Level 1 Primary Segmented Tabs */}
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-secondary/70 border border-border/60 mt-4">
               <button
                 type="button"
                 onClick={() => setActiveTab("bookings")}
-                className={`flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                   activeTab === "bookings"
-                    ? "bg-gradient-primary text-white shadow-xs"
-                    : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <span>Standard Bookings</span>
+                <span>Bookings</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  className={`px-1.5 py-0.5 rounded-full text-[11px] font-semibold ${
                     activeTab === "bookings"
-                      ? "bg-white/20 text-white"
-                      : "bg-background/80 text-muted-foreground border border-border/50"
+                      ? "bg-primary/10 text-primary"
+                      : "bg-background/60 text-muted-foreground"
                   }`}
                 >
                   {items.length}
@@ -418,18 +420,18 @@ const MyRequests = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab("custom")}
-                className={`flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                   activeTab === "custom"
-                    ? "bg-gradient-primary text-white shadow-xs"
-                    : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <span>✨ Custom Service Enquiries</span>
+                <span>Custom Enquiries</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  className={`px-1.5 py-0.5 rounded-full text-[11px] font-semibold ${
                     activeTab === "custom"
-                      ? "bg-white/20 text-white"
-                      : "bg-background/80 text-muted-foreground border border-border/50"
+                      ? "bg-primary/10 text-primary"
+                      : "bg-background/60 text-muted-foreground"
                   }`}
                 >
                   {customRequests.length}

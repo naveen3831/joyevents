@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { formatCurrency, formatEventSchedule } from "@/lib/utils";
 import { useGsapStagger } from "@/lib/gsapAnimations";
 import { Calendar, Trash2, Pencil, Plus, ImageIcon, Loader2, AlertCircle, X, Clock, MapPin, IndianRupee, Upload, Ticket, Eye, ToggleLeft, ToggleRight, Video, MoreVertical } from "lucide-react";
@@ -152,6 +153,7 @@ const MerchantEvents = ({ layout = "merchant" } = {}) => {
         }
     };
     useEffect(() => { loadEvents(); }, []);
+    useRealtimeRefresh(["events"], loadEvents);
     const openCreate = () => {
         if (layout === "admin") {
             navigate("/admin-dashboard/my-events/new");

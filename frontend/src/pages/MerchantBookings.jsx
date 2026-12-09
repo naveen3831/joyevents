@@ -6,14 +6,21 @@ import {
   X,
   CreditCard,
   Search,
-  Eye
+  Eye,
+  Calendar,
+  ChevronRight,
+  Clock,
+  CheckCircle2,
+  Layers
 } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
 import MerchantLayout from "@/components/MerchantLayout";
 import AdminLayout from "@/components/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   apiAssignedBookings,
@@ -133,6 +140,7 @@ const MerchantBookings = ({ layout = "merchant" } = {}) => {
   useEffect(() => {
     load();
   }, [token]);
+  useRealtimeRefresh(["bookings", "custom-requests"], load);
 
   useRealtimeEvent("realtime:booking-update", () => {
     load();
@@ -264,14 +272,87 @@ const MerchantBookings = ({ layout = "merchant" } = {}) => {
 
   return (
     <PageLayout>
-      <div className="w-full max-w-full px-6 py-5 space-y-4 font-sans">
+      <div className="w-full max-w-full px-6 py-5 space-y-5 font-sans">
+        <PageHeader
+          title="Bookings"
+          subtitle="Manage, approve, and track all customer bookings in real time."
+          breadcrumbs={[
+            { label: layout === "admin" ? "Admin Portal" : "Merchant Portal", to: layout === "admin" ? "/admin-dashboard" : "/merchant-dashboard" },
+            { label: "Bookings" },
+          ]}
+          className="!mb-0"
+        />
+
+        {/* Summary KPI Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <button
+            type="button"
+            onClick={() => { setTab("active"); setStatusFilter("all"); }}
+            className="text-left bg-card border border-border/70 rounded-xl p-4 hover:border-primary/40 transition-colors cursor-pointer shadow-2xs"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Total Bookings</span>
+              <span className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                <Layers className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="text-2xl font-bold text-foreground mt-2">{items.length}</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setTab("active"); setStatusFilter("all"); }}
+            className="text-left bg-card border border-border/70 rounded-xl p-4 hover:border-blue-400/50 transition-colors cursor-pointer shadow-2xs"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Active</span>
+              <span className="h-8 w-8 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center">
+                <Calendar className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="text-2xl font-bold text-foreground mt-2">{activeItems.length}</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setTab("active"); setStatusFilter("pending_approval"); }}
+            className="text-left bg-card border border-border/70 rounded-xl p-4 hover:border-amber-400/50 transition-colors cursor-pointer shadow-2xs"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Pending Action</span>
+              <span className="h-8 w-8 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center">
+                <Clock className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="text-2xl font-bold text-foreground mt-2">
+              {items.filter((b) => ["pending", "pending_approval", "cancellation_requested"].includes((b.status || "").toLowerCase())).length}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setTab("history"); setStatusFilter("completed"); }}
+            className="text-left bg-card border border-border/70 rounded-xl p-4 hover:border-emerald-400/50 transition-colors cursor-pointer shadow-2xs"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Completed</span>
+              <span className="h-8 w-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                <CheckCircle2 className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="text-2xl font-bold text-foreground mt-2">
+              {items.filter((b) => (b.status || "").toLowerCase() === "completed").length}
+            </p>
+          </button>
+        </div>
+
         {/* Compact Integrated Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-h-[44px]">
           {/* Left: Active & History Tabs */}
-          <div className="inline-flex items-center p-1 bg-secondary/60 rounded-xl border border-border/60 w-fit">
+          <div className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border/60">
             <button
               onClick={() => setTab("active")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className={`w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${
                 tab === "active"
                   ? "bg-card text-foreground shadow-xs border border-border/50"
                   : "text-muted-foreground hover:text-foreground"
@@ -281,7 +362,7 @@ const MerchantBookings = ({ layout = "merchant" } = {}) => {
             </button>
             <button
               onClick={() => setTab("history")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className={`w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${
                 tab === "history"
                   ? "bg-card text-foreground shadow-xs border border-border/50"
                   : "text-muted-foreground hover:text-foreground"
@@ -488,9 +569,9 @@ const MerchantBookings = ({ layout = "merchant" } = {}) => {
                 {filteredDisplayItems.map((b) => {
                   const detailUrl = `${layout === "admin" ? "/admin-dashboard/bookings/" : "/merchant-dashboard/bookings/"}${b._id}`;
                   const title = b.service?.name || b.event?.title || b.serviceName || "Booking";
-                  const category = b.service?.category || b.event?.category;
                   const dateFormatted = formatBookingDate(b.datetime);
-                  const locationInfo = getLocationInfo(b);
+                  const shortId = (b._id || "").slice(-8).toUpperCase();
+                  const amount = b.totalAmount ?? b.amount ?? b.price ?? 0;
                   const statusConfig = STATUS_CONFIG[b.status] || {
                     label: (b.status || "Unknown").replace(/_/g, " "),
                     className: "bg-muted text-muted-foreground border-border/60"
@@ -500,73 +581,42 @@ const MerchantBookings = ({ layout = "merchant" } = {}) => {
                     <div
                       key={b._id}
                       onClick={() => navigate(detailUrl)}
-                      className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs space-y-3 cursor-pointer hover:border-primary/40 transition-colors"
+                      className="rounded-2xl border border-border/70 bg-card p-3.5 shadow-2xs flex items-center gap-3 cursor-pointer hover:border-primary/40 active:scale-[0.99] transition-all"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <h4 className="font-semibold text-sm text-foreground truncate" title={title}>
-                            {title}
-                          </h4>
-                          <div className="flex items-center gap-1.5 mt-1">
-                            {b.service ? (
-                              <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                                Service
-                              </span>
-                            ) : b.event ? (
-                              <span className="text-[11px] font-medium text-purple-600 dark:text-purple-400">
-                                Event
-                              </span>
-                            ) : null}
-                            {category && <span className="text-[11px] text-muted-foreground truncate">• {category}</span>}
-                          </div>
+                      {/* Left Icon */}
+                      <div className="h-11 w-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <Calendar className="h-5 w-5" />
+                      </div>
+
+                      {/* Middle Info */}
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[11px] font-medium text-muted-foreground block leading-none mb-1">
+                          #{shortId}
+                        </span>
+                        <h4 className="font-semibold text-sm text-foreground truncate leading-snug">
+                          {b.customer?.name || title}
+                        </h4>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {title}
+                        </p>
+                        <div className="flex items-center gap-1 text-[11px] text-muted-foreground mt-1">
+                          <Calendar className="h-3 w-3 shrink-0" />
+                          <span>{dateFormatted.date}</span>
                         </div>
-                        <span className={`inline-flex items-center justify-center h-[26px] min-h-[26px] px-2.5 rounded-full text-[11.5px] font-medium border whitespace-nowrap leading-none w-auto shrink-0 ${statusConfig.className}`}>
+                      </div>
+
+                      {/* Right Status & Amount */}
+                      <div className="flex flex-col items-end justify-between gap-2 shrink-0">
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${statusConfig.className}`}>
+                          <span className="h-1.5 w-1.5 rounded-full bg-current" />
                           {statusConfig.label}
+                        </span>
+                        <span className="font-bold text-sm text-foreground">
+                          {formatCurrency(amount)}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-border/50">
-                        <div>
-                          <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Customer</span>
-                          <span className="font-medium text-foreground truncate block">{b.customer?.name || "—"}</span>
-                          <span className="text-[10px] text-muted-foreground truncate block">{b.customer?.email}</span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Date & Time</span>
-                          <span className="font-medium text-foreground block">{dateFormatted.date}</span>
-                          <span className="text-[10px] text-muted-foreground block">{dateFormatted.time}</span>
-                        </div>
-                      </div>
-
-                      {locationInfo.text !== "—" && (
-                        <div className="flex items-center justify-between text-xs pt-2 border-t border-border/50">
-                          <div className="text-muted-foreground truncate flex-1 min-w-0 pr-2">
-                            <span className="truncate">{locationInfo.text}</span>
-                          </div>
-                          {locationInfo.mapUrl && (
-                            <a
-                              href={locationInfo.mapUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              className="text-[11px] text-primary hover:underline inline-flex items-center gap-0.5 shrink-0"
-                            >
-                              Map <ExternalLink className="h-2.5 w-2.5" />
-                            </a>
-                          )}
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50" onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-8 text-xs font-semibold px-3 rounded-xl"
-                          onClick={() => navigate(detailUrl)}
-                        >
-                          <Eye className="h-3.5 w-3.5 mr-1.5" /> View Details
-                        </Button>
-                      </div>
+                      <ChevronRight className="h-4 w-4 text-muted-foreground/60 shrink-0" />
                     </div>
                   );
                 })}

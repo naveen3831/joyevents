@@ -44,6 +44,10 @@ const CustomerCheckout = () => {
     }
     return null;
   });
+  const [mobileStep, setMobileStep] = useState(1);
+  const [ticketQty, setTicketQty] = useState(() => checkoutData?.bookingData?.quantity || 1);
+  const [editingLocation, setEditingLocation] = useState(false);
+  const [customLocation, setCustomLocation] = useState("");
 
   useEffect(() => {
     if (!token) {
@@ -276,14 +280,16 @@ const CustomerCheckout = () => {
     navigate("/customer-dashboard/bookings");
   };
 
+  const isEvent = Boolean(bookingData?.eventId || bookingData?.type === "event" || checkoutData?.type === "event");
+
   return (
     <CustomerLayout>
-      <div className="w-full max-w-5xl mx-auto pt-2 pb-12 px-2 sm:px-4">
+      <div className="w-full max-w-5xl mx-auto pt-3 pb-24 md:pb-12 px-2 sm:px-4">
         
         {/* Back navigation + Page Header */}
-        <div className="mb-6">
+        <div className="mb-4 md:mb-6">
           <PageHeader title="Checkout & Payment" onBack={goBack} />
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          <p className="hidden md:block text-xs sm:text-sm text-muted-foreground mt-0.5">
             Complete your payment details below to instantly confirm your booking.
           </p>
         </div>
@@ -292,7 +298,7 @@ const CustomerCheckout = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           
           {/* LEFT COLUMN: ORDER SUMMARY (5 cols) */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className={`lg:col-span-5 space-y-4 ${mobileStep === 1 ? "block" : "hidden lg:block"}`}>
             <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
               
               {/* Header */}
@@ -323,10 +329,42 @@ const CustomerCheckout = () => {
                     <Calendar className="h-3.5 w-3.5 text-primary shrink-0" />
                     <span>{formattedDateTime}</span>
                   </p>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1.5 truncate">
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
                     <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span className="truncate">{locationText}</span>
-                  </p>
+                    {!isEvent && editingLocation ? (
+                      <div className="flex items-center gap-1.5 flex-1">
+                        <input
+                          type="text"
+                          value={customLocation || locationText}
+                          onChange={(e) => setCustomLocation(e.target.value)}
+                          className="h-7 px-2 text-xs rounded-md border border-border bg-background text-foreground w-full min-w-0"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setEditingLocation(false)}
+                          className="text-[11px] font-semibold text-primary shrink-0"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="truncate">{(!isEvent && customLocation) ? customLocation : locationText}</span>
+                        {!isEvent && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomLocation(customLocation || locationText);
+                              setEditingLocation(true);
+                            }}
+                            className="text-[11px] font-semibold text-primary hover:underline shrink-0 ml-1"
+                          >
+                            Change
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -336,10 +374,26 @@ const CustomerCheckout = () => {
                   Selected Ticket
                 </span>
                 {ticketEntries.map((ticket, idx) => (
-                  <div key={idx} className="space-y-1">
-                    <div className="flex justify-between items-center text-sm font-semibold text-foreground">
+                  <div key={idx} className="space-y-1.5">
+                    <div className="flex justify-between items-center text-sm font-semibold text-foreground gap-2">
                       <span>{ticket.name}</span>
-                      <span className="text-muted-foreground font-mono text-xs">×{ticket.quantity}</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setTicketQty((q) => Math.max(1, q - 1))}
+                          className="w-7 h-7 rounded-lg border border-border bg-secondary/50 flex items-center justify-center text-sm font-bold hover:bg-secondary"
+                        >
+                          -
+                        </button>
+                        <span className="font-mono text-xs w-5 text-center">{ticketEntries.length === 1 ? ticketQty : ticket.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => setTicketQty((q) => q + 1)}
+                          className="w-7 h-7 rounded-lg border border-border bg-secondary/50 flex items-center justify-center text-sm font-bold hover:bg-secondary"
+                        >
+                          +
+                        </button>
+                      </div>
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {formatCurrency(ticket.unitPrice)} each
@@ -368,7 +422,7 @@ const CustomerCheckout = () => {
               <div className="border-t border-border pt-4 space-y-2.5 text-sm">
                 <div className="flex justify-between text-muted-foreground">
                   <span>Subtotal</span>
-                  <span className="font-medium text-foreground">{formatCurrency(bookingData.originalAmount || amount)}</span>
+                  <span className="font-medium text-foreground">{formatCurrency(ticketEntries.length === 1 ? ticketEntries[0].unitPrice * ticketQty : (bookingData.originalAmount || amount))}</span>
                 </div>
 
                 {bookingData.discount > 0 && (
@@ -381,24 +435,38 @@ const CustomerCheckout = () => {
                 <div className="flex justify-between items-baseline pt-3 border-t border-border font-bold">
                   <span className="text-foreground">Total Due</span>
                   <span className="text-2xl font-display font-black text-primary">
-                    {formatCurrency(amount)}
+                    {formatCurrency(ticketEntries.length === 1 ? Math.max(0, ticketEntries[0].unitPrice * ticketQty - (bookingData.discount || 0)) : amount)}
                   </span>
                 </div>
               </div>
 
             </div>
 
-            {/* 100% Guaranteed Booking Card (Secondary) */}
-            <div className="p-3.5 rounded-xl bg-muted/40 border border-border text-xs flex items-center gap-2.5 text-muted-foreground">
+            {/* 100% Guaranteed Booking Card (Desktop only for cleaner mobile checkout) */}
+            <div className="hidden lg:flex p-3.5 rounded-xl bg-muted/40 border border-border text-xs items-center gap-2.5 text-muted-foreground">
               <Lock className="h-4 w-4 text-primary shrink-0" />
               <p className="text-[11px] leading-snug">
                 <span className="font-semibold text-foreground">100% Guaranteed Booking.</span> Instant QR pass generation upon payment.
               </p>
             </div>
+            <Button
+              type="button"
+              onClick={() => setMobileStep(2)}
+              className="lg:hidden w-full h-12 rounded-xl bg-gradient-primary text-white font-semibold shadow-glow"
+            >
+              Continue to Payment
+            </Button>
           </div>
 
           {/* RIGHT COLUMN: PAYMENT ONLY (7 cols) */}
-          <div className="lg:col-span-7">
+          <div className={`lg:col-span-7 ${mobileStep === 2 ? "block" : "hidden lg:block"}`}>
+            <button
+              type="button"
+              onClick={() => setMobileStep(1)}
+              className="lg:hidden inline-flex items-center gap-1.5 text-xs font-semibold text-primary mb-3"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to Order Summary
+            </button>
             <div className="rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs space-y-5">
               
               {/* Payment Header with subtle SSL security indicator */}

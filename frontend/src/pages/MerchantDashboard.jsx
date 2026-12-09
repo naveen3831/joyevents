@@ -140,78 +140,15 @@ const MerchantDashboard = () => {
     useEffect(() => {
         if (!token)
             return;
-        const pollInterval = setInterval(async () => {
-            if (fixingBookings)
-                return;
-            try {
-                // Sync user profile state in real-time
-                try {
-                    const verifyRes = await apiVerifyToken(token);
-                    if (verifyRes.user && JSON.stringify(verifyRes.user) !== JSON.stringify(user)) {
-                        updateUser(verifyRes.user);
-                    }
-                }
-                catch (err) {
-                    // ignore profile fetching errors
-                }
-                const promises = [
-                    apiAssignedBookings(token),
-                    apiListMyEvents(token),
-                    apiListMyServices(token),
-                    apiGetEarningsDashboard(token)
-                ];
-                if (user?.merchantStatus === "active") {
-                    promises.push(apiGetTickets(token));
-                }
-                const results = await Promise.all(promises);
-                // Only update if values changed
-                setBookings(prev => {
-                    if (JSON.stringify(prev) !== JSON.stringify(results[0].bookings)) {
-                        return results[0].bookings || [];
-                    }
-                    return prev;
-                });
-                setEvents(prev => {
-                    if (JSON.stringify(prev) !== JSON.stringify(results[1].events)) {
-                        return results[1].events || [];
-                    }
-                    return prev;
-                });
-                setServices(prev => {
-                    if (JSON.stringify(prev) !== JSON.stringify(results[2].services)) {
-                        return results[2].services || [];
-                    }
-                    return prev;
-                });
-                setEarningsSummary(prev => {
-                    if (JSON.stringify(prev) !== JSON.stringify(results[3])) {
-                        return results[3];
-                    }
-                    return prev;
-                });
-                if (user?.merchantStatus === "active" && results[4]) {
-                    setTickets(prev => {
-                        if (JSON.stringify(prev) !== JSON.stringify(results[4].tickets)) {
-                            return results[4].tickets || [];
-                        }
-                        return prev;
-                    });
-                }
-            }
-            catch (error) {
-                // silently ignore polling errors
-            }
-        }, 2000); // Poll every 2 seconds for real-time dashboard flow
         // Listen for payout processed events
         const handlePayoutProcessed = () => {
             loadBookings();
         };
         window.addEventListener("payoutProcessed", handlePayoutProcessed);
         return () => {
-            clearInterval(pollInterval);
             window.removeEventListener("payoutProcessed", handlePayoutProcessed);
         };
-    }, [token, user?.merchantStatus]);
+    }, [token]);
     // Derived stats sorted newest first
     const sortLatestBookingsFirst = (list) => {
         return [...list].sort((a, b) => new Date(b.createdAt || b.datetime || 0).getTime() - new Date(a.createdAt || a.datetime || 0).getTime());
@@ -812,14 +749,11 @@ const MerchantDashboard = () => {
             </div>
           </motion.div>
 
-          {/* Stats — Row 1 */}
+          {/* Stats */}
           <div className="mt-4 sm:mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
             <StatCard title="Total Bookings" value={loading ? "…" : bookings.length} icon={<Calendar className="h-5 w-5"/>} index={0} to="/merchant-dashboard/bookings"/>
             <StatCard title="Active Bookings" value={loading ? "…" : activeBookings.length} icon={<TrendingUp className="h-5 w-5"/>} index={1} to="/merchant-dashboard/bookings"/>
             <StatCard title="Completed" value={loading ? "…" : completedBookings.length} icon={<CheckCircle2 className="h-5 w-5"/>} index={2} to="/merchant-dashboard/bookings"/>
-          </div>
-{/* Stats — Row 2 */}
-          <div className="mt-3 sm:mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
             <StatCard title="My Events" value={loading ? "…" : events.length} icon={<Calendar className="h-5 w-5"/>} index={3} to="/merchant-dashboard/events"/>
             <StatCard title="My Services" value={loading ? "…" : services.length} icon={<Briefcase className="h-5 w-5"/>} index={4} to="/merchant-dashboard/services"/>
             <StatCard title="Revenue Earned" value={loading ? "…" : `${formatCurrency(totalEarnings)}`} icon={<IndianRupee className="h-5 w-5"/>} index={5} to="/merchant-dashboard/earnings"/>
@@ -831,19 +765,16 @@ const MerchantDashboard = () => {
               <h2 className="font-display text-sm sm:text-2xl font-bold flex items-center gap-2">
                 <BarChart3 className="h-5 w-5 text-primary"/> Bookings
               </h2>
-              <div className="flex items-center gap-3 flex-wrap">
-                <button onClick={() => setTab("active")} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${tab === "active" ? "bg-gradient-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <button onClick={() => setTab("active")} className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all ${tab === "active" ? "bg-gradient-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>
                   Active ({activeBookings.length})
                 </button>
-                <button onClick={() => setTab("completed")} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${tab === "completed" ? "bg-gradient-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>
+                <button onClick={() => setTab("completed")} className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all ${tab === "completed" ? "bg-gradient-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>
                   Completed ({completedBookings.length})
                 </button>
-                <button onClick={() => setTab("cancelled")} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${tab === "cancelled" ? "bg-gradient-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>
+                <button onClick={() => setTab("cancelled")} className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all ${tab === "cancelled" ? "bg-gradient-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>
                   Cancelled ({cancelledBookings.length})
                 </button>
-                <Button size="sm" variant="outline" onClick={handleFixServiceBookings} disabled={fixingBookings} className="text-blue-600 border-blue-500/30 hover:bg-blue-500/10">
-                  {fixingBookings ? "Syncing..." : "Sync Service Bookings"}
-                </Button>
               </div>
             </div>
 
@@ -853,15 +784,7 @@ const MerchantDashboard = () => {
                 <AlertCircle className="mx-auto mb-3 h-8 w-8 opacity-40"/>
                 {tab === "active" ? (<div>
                     <p className="font-medium mb-2">No active bookings right now.</p>
-                    <p className="text-sm mb-4">Bookings will appear here when customers book your events or services.</p>
-                    <div className="mt-3 p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-                      <p className="text-sm text-blue-600 dark:text-blue-400 mb-2">
-                        Have existing service bookings that aren't showing? Click below to sync them.
-                      </p>
-                      <Button size="sm" variant="outline" onClick={handleFixServiceBookings} disabled={fixingBookings} className="border-blue-500/30 text-blue-600 hover:bg-blue-500/10">
-                        {fixingBookings ? "Syncing..." : "Sync Service Bookings"}
-                      </Button>
-                    </div>
+                    <p className="text-sm">Bookings will appear here when customers book your events or services.</p>
                   </div>) : tab === "completed" ? (<div>
                     <p className="font-medium mb-2">No completed bookings yet.</p>
                     <p className="text-sm">Completed bookings will appear here after you mark active bookings as complete.</p>

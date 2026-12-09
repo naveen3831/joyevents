@@ -138,7 +138,7 @@ const Cart = () => {
 
     return (
         <CustomerLayout>
-            <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 space-y-4">
+            <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-24 sm:py-5 space-y-4">
 
                 {/* ── Page Header ─────────────────────────────── */}
                 <div className="flex items-center justify-between pb-2.5 border-b border-border/60">
@@ -150,17 +150,6 @@ const Cart = () => {
                             </span>
                         )}
                     </div>
-                    {cartItems.length > 0 && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={clearCart}
-                            className="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 text-xs font-semibold h-8 px-3 rounded-xl transition-all border border-transparent hover:border-rose-200/50 dark:hover:border-rose-900/50"
-                        >
-                            <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                            Clear Cart
-                        </Button>
-                    )}
                 </div>
 
                 {/* ── Empty State ───────────────────────────────── */}
@@ -194,10 +183,10 @@ const Cart = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,0.8fr)] xl:grid-cols-[minmax(0,1.75fr)_minmax(340px,0.8fr)] gap-6 items-start">
 
                         {/* ════ LEFT PANEL – YOUR CART WORKSPACE ═════════════════ */}
-                        <div className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs flex flex-col justify-between min-h-[420px] sm:min-h-[460px]">
-                            <div className="space-y-4">
+                        <div className="rounded-none sm:rounded-2xl border-0 sm:border sm:border-border/80 bg-transparent sm:bg-card p-0 sm:p-6 shadow-none sm:shadow-xs flex flex-col justify-between min-h-0 sm:min-h-[460px]">
+                            <div className="space-y-3 sm:space-y-4">
                                 {/* Left Panel Header */}
-                                <div className="flex items-center justify-between border-b border-border/60 pb-3">
+                                <div className="hidden sm:flex items-center justify-between border-b border-border/60 pb-3">
                                     <h2 className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
                                         YOUR CART
                                     </h2>
@@ -221,10 +210,10 @@ const Cart = () => {
                                                     initial={{ opacity: 0, y: 14 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     exit={{ opacity: 0, x: -30 }}
-                                                    className="group rounded-xl border border-border/70 bg-secondary/25 p-4 sm:p-5 hover:border-primary/40 hover:bg-card transition-all duration-200 flex flex-col sm:flex-row gap-5 items-start sm:items-center"
+                                                    className="group rounded-2xl sm:rounded-xl border border-border/70 bg-card sm:bg-secondary/25 p-3 sm:p-5 hover:border-primary/40 hover:bg-card transition-all duration-200 flex flex-row gap-3.5 sm:gap-5 items-center"
                                                 >
                                                     {/* Event / Service Image */}
-                                                    <div className="w-full sm:w-[190px] sm:min-w-[190px] sm:h-[145px] h-[165px] rounded-xl overflow-hidden relative bg-secondary/80 shrink-0 border border-border/50">
+                                                    <div className="w-24 h-24 sm:w-[190px] sm:min-w-[190px] sm:h-[145px] rounded-xl overflow-hidden relative bg-secondary/80 shrink-0 border border-border/50">
                                                         {imgSrc(item.image) ? (
                                                             <img
                                                                 src={imgSrc(item.image)}

@@ -27,7 +27,7 @@ notificationSchema.index({ userId: 1, createdAt: -1 });
 
 notificationSchema.post("save", function notifyRealtimeAndPush(notification) {
   if (notification.status === "unread") {
-    emitNotificationCreated(notification.toObject());
+    emitNotificationCreated(notification.userId, notification.toObject());
     sendPushNotificationToUser(notification.userId, {
       title: notification.title,
       body: notification.message,

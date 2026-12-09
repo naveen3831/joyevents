@@ -127,11 +127,12 @@ export const TableHeaderCell = ({ children, className = "", align = "left", widt
   </th>
 );
 
-export const TableBody = ({ children, className = "" }) => (
-  <tbody className={`divide-y divide-border/60 ${className}`}>
+export const TableBody = React.forwardRef(({ children, className = "" }, ref) => (
+  <tbody ref={ref} className={`divide-y divide-border/60 ${className}`}>
     {children}
   </tbody>
-);
+));
+TableBody.displayName = "TableBody";
 
 export const TableRow = ({ children, onClick, className = "", mobileCard = null, ...props }) => (
   <tr

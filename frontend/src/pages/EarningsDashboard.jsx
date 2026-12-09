@@ -298,12 +298,14 @@ const EarningsDashboard = () => {
                 />
 
                 {/* Stats Grid */}
-                <div ref={statsGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 mb-6">
-                    <StatCard title="Total Earnings" value={formatCurrency(earnings?.totalEarnings || 0)} icon={<TrendingUp className="h-5 w-5"/>} index={0} trend="12.5%"/>
-                    <StatCard title="Commission Deducted" value={formatCurrency(earnings?.totalCommission || 0)} icon={<ArrowDownRight className="h-5 w-5"/>} index={1}/>
-                    <StatCard title="Total Withdrawn" value={formatCurrency(earnings?.totalWithdrawn || 0)} icon={<Wallet className="h-5 w-5"/>} index={2}/>
-                    <StatCard title="Total Refunded" value={formatCurrency(earnings?.totalRefunded || 0)} icon={<RefreshCcw className="h-5 w-5"/>} index={3}/>
-                    <StatCard title="Available Balance" value={formatCurrency(earnings?.availableBalance || 0)} icon={<IndianRupee className="h-5 w-5"/>} index={4}/>
+                <div ref={statsGridRef} className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 mb-5">
+                    <StatCard title="Total Earnings" value={formatCurrency(earnings?.totalEarnings || 0)} icon={<TrendingUp className="h-4 w-4 sm:h-5 sm:w-5"/>} index={0} trend="12.5%"/>
+                    <StatCard title="Commission Deducted" value={formatCurrency(earnings?.totalCommission || 0)} icon={<ArrowDownRight className="h-4 w-4 sm:h-5 sm:w-5"/>} index={1}/>
+                    <StatCard title="Total Withdrawn" value={formatCurrency(earnings?.totalWithdrawn || 0)} icon={<Wallet className="h-4 w-4 sm:h-5 sm:w-5"/>} index={2}/>
+                    <StatCard title="Total Refunded" value={formatCurrency(earnings?.totalRefunded || 0)} icon={<RefreshCcw className="h-4 w-4 sm:h-5 sm:w-5"/>} index={3}/>
+                    <div className="col-span-2 lg:col-span-1">
+                        <StatCard title="Available Balance" value={formatCurrency(earnings?.availableBalance || 0)} icon={<IndianRupee className="h-4 w-4 sm:h-5 sm:w-5"/>} index={4}/>
+                    </div>
                 </div>
 
                 {/* Quick Stats */}

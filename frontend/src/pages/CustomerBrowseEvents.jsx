@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { formatCurrency } from "@/lib/utils";
-import { motion } from "framer-motion";
-import { Search, Loader2, CalendarDays, ArrowLeft, Mail, Star, ShoppingBag, Percent, MapPin } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Search, Loader2, CalendarDays, ArrowLeft, Mail, Star, ShoppingBag, Percent, MapPin, SlidersHorizontal, Filter, RotateCcw } from "lucide-react";
 import CustomerLayout from "@/components/CustomerLayout";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -97,13 +97,9 @@ const CustomerBrowseEvents = () => {
             }
         };
         loadPromoCodes();
-        const pollInterval = setInterval(loadPromoCodes, 10000);
-        return () => clearInterval(pollInterval);
     }, []);
     useEffect(() => {
         fetchEvents(true);
-        const interval = setInterval(() => fetchEvents(false), 5000);
-        return () => clearInterval(interval);
     }, []);
     useEffect(() => {
         if (!isLoggedIn || !token || role !== "customer")
@@ -363,33 +359,75 @@ const CustomerBrowseEvents = () => {
         }
         navigate(dashboardUrl);
     };
-    const imgSrc = (image) => image?.startsWith("http") ? image : image ? `${API_URL}${image}` : "";
+    const imgSrc = (image) => {
+        if (!image || typeof image !== "string") return "";
+        const trimmed = image.trim().replace(/\\/g, "/");
+        if (trimmed.startsWith("http") || trimmed.startsWith("data:") || trimmed.startsWith("blob:")) {
+            return trimmed;
+        }
+        const normalized = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+        return `${API_URL}${normalized}`;
+    };
     const gridRef = useGsapStagger([filtered.length, loading]);
     return (<CustomerLayout>
-      <section className="py-2 sm:py-6">
+      <section className="pt-3 pb-24 sm:py-6">
         <div className="w-full">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }}>
-            <div className="flex items-center gap-3 mb-6">
+            <div className="hidden md:flex items-center gap-3 mb-6">
               <Link to="/customer-dashboard">
                 <Button variant="ghost" size="sm"><ArrowLeft className="h-4 w-4 mr-2"/> Back</Button>
               </Link>
             </div>
-            <div className="flex items-center gap-3 mb-6 sm:mb-8">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-primary text-primary-foreground shrink-0">
+            <div className="flex items-center justify-between gap-3 mb-4 md:mb-8 pb-3 md:pb-0 border-b md:border-b-0 border-border/60">
+              <div className="hidden md:flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-primary text-primary-foreground shrink-0">
                 <CalendarDays className="h-5 w-5"/>
               </div>
-              <div>
-                <h1 className="font-display text-xl sm:text-2xl font-bold text-foreground">Browse <span className="text-gradient">Events</span></h1>
-                <p className="text-sm text-muted-foreground">Discover and book upcoming events</p>
+              <div className="min-w-0">
+                <h1 className="font-display text-xl sm:text-2xl font-extrabold md:font-bold text-foreground tracking-tight">
+                  <span className="md:hidden">Events</span>
+                  <span className="hidden md:inline">Browse <span className="text-gradient">Events</span></span>
+                </h1>
+                <p className="hidden md:block text-sm text-muted-foreground">Discover and book upcoming events</p>
               </div>
             </div>
 
-            {/* Search */}
-            <div className="mb-4">
-              <div className="relative w-full max-w-3xl">
+            {/* Mobile 2-Category Switcher: Services | Events */}
+            <div className="md:hidden grid grid-cols-2 gap-1.5 p-1 mb-4 rounded-xl bg-secondary/70 border border-border/60">
+              <button
+                type="button"
+                onClick={() => navigate("/customer-dashboard/browse-services")}
+                className="h-9 rounded-lg text-muted-foreground hover:text-foreground font-medium text-xs transition-all"
+              >
+                Services
+              </button>
+              <button
+                type="button"
+                className="h-9 rounded-lg bg-background text-foreground font-semibold text-xs shadow-xs transition-all"
+              >
+                Events
+              </button>
+            </div>
+
+            {/* Search + Filters Button */}
+            <div className="mb-4 flex items-center gap-2.5 max-w-3xl">
+              <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/>
                 <Input placeholder="Search events by name, location or category..." value={search} maxLength={30} onChange={e => setSearch(e.target.value)} className="pl-10 bg-card border-border w-full"/>
               </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowFilters((v) => !v)}
+                className={`shrink-0 h-10 px-3.5 rounded-xl border-border gap-1.5 text-xs font-semibold ${showFilters || activeFilterCount > 0 ? "border-primary text-primary bg-primary/5" : "bg-card"}`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Filters</span>
+                {activeFilterCount > 0 && (
+                  <span className="ml-0.5 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </Button>
             </div>
 
             {/* Category pills */}
@@ -403,7 +441,80 @@ const CustomerBrowseEvents = () => {
 
 
 
-            {/* Filters removed */}
+            {/* Expandable Filter Drawer Panel */}
+            <AnimatePresence>
+              {showFilters && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="overflow-hidden mb-6"
+                >
+                  <div className="p-5 sm:p-6 rounded-3xl border border-border bg-card shadow-card space-y-5">
+                    <div className="flex items-center justify-between border-b border-border/60 pb-3">
+                      <div className="flex items-center gap-2">
+                        <Filter className="h-4 w-4 text-primary" />
+                        <h3 className="font-display text-base font-bold text-foreground">Filter & Sort Options</h3>
+                      </div>
+                      {activeFilterCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={clearFilters}
+                          className="text-xs font-bold text-rose-500 hover:underline flex items-center gap-1"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" /> Reset Filters
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      {/* Price Range */}
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block">
+                          Price Range (₹)
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            placeholder="Min ₹"
+                            value={priceMin}
+                            onChange={(e) => setPriceMin(e.target.value)}
+                            className="h-10 text-xs rounded-xl bg-secondary/50 border-border"
+                          />
+                          <span className="text-muted-foreground text-xs font-bold">–</span>
+                          <Input
+                            type="number"
+                            placeholder="Max ₹"
+                            value={priceMax}
+                            onChange={(e) => setPriceMax(e.target.value)}
+                            className="h-10 text-xs rounded-xl bg-secondary/50 border-border"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Sort By */}
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block">
+                          Sort Order
+                        </label>
+                        <select
+                          value={sortBy}
+                          onChange={(e) => setSortBy(e.target.value)}
+                          className="w-full h-10 px-3 text-xs font-semibold rounded-xl bg-secondary/50 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                        >
+                          {SORT_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
 
           {/* Results count */}

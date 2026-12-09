@@ -111,12 +111,12 @@ const Login = () => {
         }
     };
     return (<Layout>
-      <section className="relative flex md:min-h-[85vh] items-start md:items-center justify-center py-4 sm:py-8 lg:py-12 px-4 overflow-hidden bg-gradient-dark">
-        {/* Background Glowing Ambient Orbs — parallax on scroll */}
-        <div ref={orb1Ref} className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] rounded-full bg-primary/20 blur-[100px] pointer-events-none"/>
-        <div ref={orb2Ref} className="absolute bottom-1/4 right-1/4 translate-x-1/2 translate-y-1/2 w-[300px] h-[300px] rounded-full bg-accent/10 blur-[90px] pointer-events-none"/>
+      <section className="relative flex min-h-[calc(100vh-4rem)] md:min-h-[85vh] items-center justify-center py-8 px-6 sm:py-10 md:py-12 md:px-4 overflow-hidden bg-white md:bg-gradient-dark">
+        {/* Background Glowing Ambient Orbs — desktop only */}
+        <div ref={orb1Ref} className="hidden md:block absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] rounded-full bg-primary/20 blur-[100px] pointer-events-none"/>
+        <div ref={orb2Ref} className="hidden md:block absolute bottom-1/4 right-1/4 translate-x-1/2 translate-y-1/2 w-[300px] h-[300px] rounded-full bg-accent/10 blur-[90px] pointer-events-none"/>
 
-        <div ref={cardRef} className="relative w-full max-w-md md:max-w-3xl flex flex-col md:flex-row rounded-2xl md:rounded-3xl shadow-2xl overflow-hidden glass p-5 sm:p-6 md:p-0 my-2 sm:my-4">
+        <div ref={cardRef} className="relative w-full max-w-[420px] md:max-w-3xl flex flex-col md:flex-row rounded-none md:rounded-3xl shadow-none md:shadow-2xl overflow-visible md:overflow-hidden bg-transparent md:glass p-0 my-0 md:my-4">
 
           {/* LEFT SIDE: Visual Showcase (Hidden on mobile) */}
           <div className="hidden md:flex md:w-1/2 flex-col justify-between p-6 lg:p-8 bg-gradient-to-br from-primary/10 via-secondary/30 to-accent/5 relative overflow-hidden border-r border-border/50">
@@ -168,9 +168,12 @@ const Login = () => {
           {/* RIGHT SIDE: Login Form */}
           <div className="w-full md:w-1/2 p-0 md:p-6 lg:p-8 flex flex-col justify-center bg-transparent">
             <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-              <div className="mb-4 sm:mb-6">
-                <h1 className="font-display text-xl sm:text-2xl font-black tracking-tight">Welcome Back</h1>
-                <p className="mt-1 text-xs sm:text-sm text-muted-foreground">Enter your credentials to access your account</p>
+              <div className="mb-6">
+                <div className="flex justify-center mb-6 md:hidden">
+                  <img src="/logo.svg" alt="Eventoza" className="h-20 w-auto object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }}/>
+                </div>
+                <h1 className="font-display text-[26px] md:text-2xl font-bold md:font-black tracking-tight text-foreground">Welcome back</h1>
+                <p className="mt-1 text-sm text-muted-foreground">Sign in to your account to continue</p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">

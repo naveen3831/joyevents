@@ -72,15 +72,9 @@ const CustomerBrowseServices = () => {
             }
         };
         loadPromoCodes();
-        const pollInterval = setInterval(loadPromoCodes, 10000);
-        return () => clearInterval(pollInterval);
     }, []);
     useEffect(() => {
         fetchServices(true);
-        const interval = setInterval(() => {
-            fetchServices(false);
-        }, 5000);
-        return () => clearInterval(interval);
     }, []);
 
     const availableCategories = useMemo(() => {
@@ -153,7 +147,15 @@ const CustomerBrowseServices = () => {
         }
         return list;
     }, [services, search, selectedCategory, sortBy, priceMin, priceMax]);
-    const imgSrc = (image) => image?.startsWith("http") ? image : image ? `${API_URL}${image}` : "";
+    const imgSrc = (image) => {
+        if (!image || typeof image !== "string") return "";
+        const trimmed = image.trim().replace(/\\/g, "/");
+        if (trimmed.startsWith("http") || trimmed.startsWith("data:") || trimmed.startsWith("blob:")) {
+            return trimmed;
+        }
+        const normalized = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+        return `${API_URL}${normalized}`;
+    };
     const goToDetail = (svc) => {
         const dashboardUrl = `/customer-dashboard/services/${svc._id}`;
         if (!isLoggedIn) {
@@ -167,28 +169,48 @@ const CustomerBrowseServices = () => {
     const gridRef = useGsapStagger([filtered.length, loading]);
     return (
     <CustomerLayout>
-      <section className="py-2 sm:py-6">
+      <section className="pt-3 pb-24 sm:py-6">
         <div className="w-full">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }}>
             {/* Header Copy / Matter */}
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6 sm:mb-8 pb-4 border-b border-border/60">
-              <div>
-                <div className="flex items-center gap-2 mb-1.5">
+            <div className="flex flex-row md:flex-row items-center md:items-center justify-between gap-3 md:gap-4 mb-4 sm:mb-8 pb-3 md:pb-4 border-b border-border/60">
+              <div className="min-w-0">
+                <div className="hidden md:flex items-center gap-2 mb-1.5">
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary/15 text-primary border border-primary/20 flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5" /> Curated Marketplace
                   </span>
                 </div>
-                <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-                  Explore & Book <span className="text-gradient">Professional Services</span>
+                <h1 className="font-display text-xl sm:text-4xl font-extrabold text-foreground tracking-tight truncate">
+                  <span className="md:hidden">Services</span>
+                  <span className="hidden md:inline">Explore & Book <span className="text-gradient">Professional Services</span></span>
                 </h1>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 max-w-2xl leading-relaxed">
+                <p className="hidden md:block text-xs sm:text-sm text-muted-foreground mt-1.5 max-w-2xl leading-relaxed">
                   Discover wedding decor, photography, catering, DJ services, and professional helpers for your next celebration. Filter by category or request a custom service instantly.
                 </p>
               </div>
 
-              <Button onClick={() => navigate("/customer-dashboard/request-custom-service")} className="bg-gradient-primary text-white font-bold h-11 px-5 rounded-2xl shadow-glow hover:scale-105 transition-all shrink-0">
-                <Sparkles className="h-4 w-4 mr-2" /> Request Custom Service
+              <Button onClick={() => navigate("/customer-dashboard/request-custom-service")} className="bg-gradient-primary text-white font-bold h-9 md:h-11 px-3.5 md:px-5 text-xs md:text-sm rounded-xl md:rounded-2xl shadow-glow hover:scale-105 transition-all shrink-0">
+                <Sparkles className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
+                <span className="md:hidden">Custom Request</span>
+                <span className="hidden md:inline">Request Custom Service</span>
               </Button>
+            </div>
+
+            {/* Mobile 2-Category Switcher: Services | Events */}
+            <div className="md:hidden grid grid-cols-2 gap-1.5 p-1 mb-4 rounded-xl bg-secondary/70 border border-border/60">
+              <button
+                type="button"
+                className="h-9 rounded-lg bg-background text-foreground font-semibold text-xs shadow-xs transition-all"
+              >
+                Services
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/customer-dashboard/browse-events")}
+                className="h-9 rounded-lg text-muted-foreground hover:text-foreground font-medium text-xs transition-all"
+              >
+                Events
+              </button>
             </div>
 
             {/* Search & Filter Bar */}
@@ -229,6 +251,29 @@ const CustomerBrowseServices = () => {
                 )}
               </Button>
             </div>
+
+            {/* Category Filter Pills (matching Events page) */}
+            {availableCategories.length > 1 && (
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-4">
+                {availableCategories.map((cat) => {
+                  const isActive = selectedCategory.toLowerCase() === cat.value.toLowerCase();
+                  return (
+                    <button
+                      key={cat.value}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat.value)}
+                      className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                        isActive
+                          ? "bg-gradient-primary text-primary-foreground shadow-sm"
+                          : "bg-secondary/80 text-foreground/80 hover:bg-secondary border border-border/60"
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Expandable Filter Drawer Panel (Only visible when showFilters is TRUE) */}
             <AnimatePresence>
@@ -333,7 +378,7 @@ const CustomerBrowseServices = () => {
 
           {/* Services Section */}
           <div>
-            <div className="flex items-center justify-between mb-4">
+            <div className="hidden md:flex items-center justify-between mb-4">
               <h2 className="font-display text-lg sm:text-xl font-bold flex items-center gap-2">
                 <Briefcase className="h-5 w-5 text-orange-500" /> Services ({filtered.length})
               </h2>
@@ -355,7 +400,7 @@ const CustomerBrowseServices = () => {
                   )}
                 </div>
               ) : (
-                <div ref={gridRef} className="grid grid-cols-1 gap-6 sm:gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                <div ref={gridRef} className="grid grid-cols-1 divide-y divide-border/60 sm:divide-y-0 gap-0 sm:gap-8 sm:grid-cols-2 lg:grid-cols-3">
                   {filtered.map((svc, i) => (
                     <motion.div
                       key={svc._id}
@@ -364,7 +409,7 @@ const CustomerBrowseServices = () => {
                       viewport={{ once: true, amount: 0.15 }}
                       transition={{ delay: i * 0.04 }}
                       onClick={() => goToDetail(svc)}
-                      className="group rounded-[14px] border border-border bg-card overflow-hidden flex flex-col shadow-[0_4px_14px_rgba(15,23,42,0.06)] hover:-translate-y-1 hover:shadow-[0_8px_20px_rgba(15,23,42,0.1)] hover:border-primary/50 transition-all duration-300 w-full min-w-0 h-full cursor-pointer"
+                      className="group rounded-[14px] border border-border bg-card overflow-hidden flex flex-col items-stretch shadow-[0_4px_14px_rgba(15,23,42,0.06)] hover:-translate-y-1 hover:shadow-[0_8px_20px_rgba(15,23,42,0.1)] hover:border-primary/50 transition-all duration-300 w-full min-w-0 h-full cursor-pointer"
                     >
                       {/* Image */}
                       <div className="relative overflow-hidden bg-secondary shrink-0 w-full h-[175px]">
@@ -372,15 +417,21 @@ const CustomerBrowseServices = () => {
                           <img
                             src={imgSrc(svc.image)}
                             alt={svc.name}
+                            loading="lazy"
+                            decoding="async"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                              const fallback = e.currentTarget.nextElementSibling;
+                              if (fallback) fallback.style.display = "flex";
+                            }}
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center">
-                            <Briefcase className="h-10 w-10 opacity-20" />
-                          </div>
-                        )}
+                        ) : null}
+                        <div className={`${imgSrc(svc.image) ? "hidden" : "flex"} h-full w-full items-center justify-center`}>
+                          <Briefcase className="h-10 w-10 opacity-20" />
+                        </div>
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                        <span className="absolute bottom-3 left-3 rounded-full bg-gradient-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+                        <span className="inline-block absolute bottom-3 left-3 rounded-full bg-gradient-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
                           From {formatCurrency(svc.price)}
                         </span>
                       </div>
@@ -388,7 +439,7 @@ const CustomerBrowseServices = () => {
                       {/* Content */}
                       <div className="p-[14px_18px_16px_18px] flex flex-col flex-grow min-w-0">
                         <div>
-                          <h3 className="font-display text-base sm:text-lg font-bold line-clamp-2 leading-snug group-hover:text-primary transition-colors cursor-pointer">
+                          <h3 className="font-display text-lg font-bold line-clamp-2 leading-snug group-hover:text-primary transition-colors cursor-pointer">
                             {svc.name}
                           </h3>
 

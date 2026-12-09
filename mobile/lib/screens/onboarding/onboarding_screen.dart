@@ -376,7 +376,6 @@ class _DiscoverEventsVisual extends StatelessWidget {
             ),
           ),
         ],
-        ),
       ),
     );
   }
@@ -634,7 +633,6 @@ class _MiniChip extends StatelessWidget {
             ),
           ),
         ],
-        ),
       ),
     );
   }

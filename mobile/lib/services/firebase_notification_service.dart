@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -28,6 +29,9 @@ class FirebaseNotificationService {
   String? _fcmToken;
   String? get fcmToken => _fcmToken;
   bool _initialized = false;
+  final StreamController<RemoteMessage> _foregroundController =
+      StreamController<RemoteMessage>.broadcast();
+  Stream<RemoteMessage> get onForegroundMessage => _foregroundController.stream;
 
   FirebaseNotificationService._internal();
 
@@ -80,6 +84,7 @@ class FirebaseNotificationService {
         if (kDebugMode) {
           debugPrint('[FCM FOREGROUND] Received message: ${message.notification?.title ?? message.data['title']}');
         }
+        _foregroundController.add(message);
         _showInAppForegroundNotification(message);
       });
 

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, CalendarDays, Compass, MessageSquare, User } from "lucide-react";
+import { Home, CalendarDays, Compass, MessageSquare, User, LayoutGrid, Calendar, Store, Ticket } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 const MobileBottomNav = () => {
@@ -13,10 +13,10 @@ const MobileBottomNav = () => {
 
     if (role === "merchant") {
         navItems = [
-            { to: "/merchant-dashboard/services", label: "Browse", icon: Compass },
-            { to: "/merchant-dashboard/bookings", label: "Bookings", icon: CalendarDays },
-            { to: "/merchant-dashboard", label: "Home", icon: Home, exact: true, isCenter: true },
-            { to: "/merchant-dashboard/inbox", label: "Messages", icon: MessageSquare },
+            { to: "/merchant-dashboard", label: "Dashboard", icon: LayoutGrid, exact: true },
+            { to: "/merchant-dashboard/events", label: "Events", icon: Calendar },
+            { to: "/merchant-dashboard/services", label: "Services", icon: Store },
+            { to: "/merchant-dashboard/bookings", label: "Bookings", icon: Ticket },
             { to: "/merchant-dashboard/profile", label: "Profile", icon: User },
         ];
     } else if (role === "admin") {

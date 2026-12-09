@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import MerchantTopHeader from "./MerchantTopHeader";
 import MerchantSidebar from "./MerchantSidebar";
+import MobileBottomNav from "./MobileBottomNav";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation, Navigate } from "react-router-dom";
 
@@ -52,12 +53,13 @@ const MerchantLayout = ({ children }) => {
         <MerchantTopHeader onSidebarToggle={() => setSidebarOpen((o) => !o)} />
 
         {/* Independently Scrollable Main Content Area with standardized Admin spacing */}
-        <main className="flex-1 w-full h-full min-h-0 overflow-y-auto overscroll-contain min-w-0 px-4 sm:px-6 lg:px-8 py-5 pb-16">
+        <main className="flex-1 w-full h-full min-h-0 overflow-y-auto overscroll-contain min-w-0 px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-16">
           <div className="w-full min-w-0">
             {children}
           </div>
         </main>
       </div>
+      <MobileBottomNav />
     </div>
   );
 };

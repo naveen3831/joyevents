@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { motion } from "framer-motion";
 import { formatCurrency } from "@/lib/utils";
 import { useGsapStagger } from "@/lib/gsapAnimations";
@@ -75,6 +76,7 @@ const MerchantServices = ({ layout = "merchant" } = {}) => {
         }
     };
     useEffect(() => { load(); }, []);
+    useRealtimeRefresh(["services"], load);
     const handleCreateCategory = async () => {
         const trimmed = newCatName.trim();
         if (!trimmed) {
