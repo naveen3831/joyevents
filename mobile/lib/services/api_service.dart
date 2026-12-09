@@ -65,17 +65,20 @@ class ApiService {
 
           // Auto-fallback: If connection error or timeout occurs in debug mode, probe alternate dev IPs
           if (!kReleaseMode &&
+              e.requestOptions.extra['_retried'] != true &&
               (e.type == DioExceptionType.connectionTimeout ||
                   e.type == DioExceptionType.connectionError ||
                   e.type == DioExceptionType.receiveTimeout)) {
             final workingUrl = await ApiConfig.autoDetectWorkingServer();
             if (workingUrl != null && workingUrl != e.requestOptions.baseUrl) {
+              dio.options.baseUrl = workingUrl;
               if (kDebugMode) {
                 debugPrint('[AUTO-RETRY] Retrying request with auto-detected working server: $workingUrl');
               }
               try {
                 final options = e.requestOptions;
                 options.baseUrl = workingUrl;
+                options.extra['_retried'] = true;
                 final cloneReq = await dio.fetch(options);
                 return handler.resolve(cloneReq);
               } catch (_) {

@@ -229,7 +229,7 @@ export const updateUser = async (req, res) => {
       return res.status(403).json({ error: "System Admin account cannot be modified here." });
     }
 
-    const { name, email, role, status } = req.body || {};
+    const { name, email, role, status, merchantStatus, quotationAmount } = req.body || {};
     const updates = {};
     if (typeof name === "string" && name.trim()) updates.name = name.trim();
     if (typeof email === "string" && email.trim()) {
@@ -248,6 +248,19 @@ export const updateUser = async (req, res) => {
         return badRequest(res, "Invalid account status");
       }
       updates.status = status;
+    }
+    if (merchantStatus !== undefined) {
+      if (!["pending_details", "details_submitted", "quotation_sent", "paid", "active"].includes(merchantStatus)) {
+        return badRequest(res, "Invalid merchant onboarding status");
+      }
+      updates.merchantStatus = merchantStatus;
+    }
+    if (quotationAmount !== undefined) {
+      const amt = Number(quotationAmount);
+      if (Number.isNaN(amt) || amt < 0) {
+        return badRequest(res, "Invalid quotation amount");
+      }
+      updates.quotationAmount = amt;
     }
 
     const user = await User.findByIdAndUpdate(req.params.id, updates, { new: true }).select("-passwordHash");

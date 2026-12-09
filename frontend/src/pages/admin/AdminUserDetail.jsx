@@ -111,6 +111,10 @@ const AdminUserDetail = () => {
   const [sendingQuote, setSendingQuote] = useState(false);
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [updatingOnboarding, setUpdatingOnboarding] = useState(false);
+  const [selectedMerchantStatus, setSelectedMerchantStatus] = useState("");
+  const [paymentAmountInput, setPaymentAmountInput] = useState("");
+  const [updatingPayment, setUpdatingPayment] = useState(false);
 
   const loadUserDetail = async () => {
     if (!token) return;
@@ -260,6 +264,54 @@ const AdminUserDetail = () => {
     }
   };
 
+  const handleApproveMerchant = async () => {
+    if (!user) return;
+    try {
+      setActivatingMerchant(true);
+      await apiUpdateUser(user._id, { merchantStatus: "active" }, token);
+      toast.success("Merchant approved and activated!");
+      loadUserDetail();
+    } catch (err) {
+      toast.error(err?.message || "Failed to approve merchant");
+    } finally {
+      setActivatingMerchant(false);
+    }
+  };
+
+  const handleUpdateMerchantStatus = async (newMerchantStatus) => {
+    if (!user || !newMerchantStatus) return;
+    try {
+      setUpdatingOnboarding(true);
+      await apiUpdateUser(user._id, { merchantStatus: newMerchantStatus }, token);
+      toast.success("Onboarding status updated!");
+      loadUserDetail();
+    } catch (err) {
+      toast.error(err?.message || "Failed to update onboarding status");
+    } finally {
+      setUpdatingOnboarding(false);
+    }
+  };
+
+  const handleUpdatePayment = async () => {
+    if (!user) return;
+    const amt = paymentAmountInput !== "" ? Number(paymentAmountInput) : Number(user.quotationAmount || 0);
+    if (Number.isNaN(amt) || amt < 0) {
+      toast.error("Enter a valid payment amount");
+      return;
+    }
+    try {
+      setUpdatingPayment(true);
+      await apiUpdateUser(user._id, { quotationAmount: amt, merchantStatus: "paid" }, token);
+      toast.success("Payment updated and marked as Paid!");
+      setPaymentAmountInput("");
+      loadUserDetail();
+    } catch (err) {
+      toast.error(err?.message || "Failed to update payment");
+    } finally {
+      setUpdatingPayment(false);
+    }
+  };
+
   const handleToggleStatus = async () => {
     if (!token || !user) return;
     const newStatus = user.status === "active" ? "deactivated" : "active";
@@ -383,6 +435,19 @@ const AdminUserDetail = () => {
                     </Button>
                   )}
 
+                  {user.role === "merchant" && user.merchantStatus !== "active" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={activatingMerchant}
+                      onClick={handleApproveMerchant}
+                      className="h-9 px-3.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60 rounded-xl"
+                      title="Approve & Activate Merchant"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> {activatingMerchant ? "Approving..." : "Approve"}
+                    </Button>
+                  )}
+
                   {user.role === "merchant" && user.merchantStatus === "paid" && (
                     <Button
                       variant="outline"
@@ -489,10 +554,61 @@ const AdminUserDetail = () => {
                         <span className="font-semibold text-foreground">{formatCurrency(user.quotationAmount)}</span>
                       </div>
                     )}
-                    <div className="flex justify-between items-center py-1">
+                    <div className="flex justify-between items-center py-1 border-b border-border/40">
                       <span className="text-muted-foreground font-medium">Account Status</span>
                       <StatusBadge status={user.status || "active"} />
                     </div>
+                    {user.role === "merchant" && (
+                      <>
+                        <div className="pt-2 space-y-1.5 border-b border-border/40 pb-2.5">
+                          <span className="text-muted-foreground font-medium block">Update Verification Status</span>
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={selectedMerchantStatus || user.merchantStatus || "pending_details"}
+                              onChange={(e) => setSelectedMerchantStatus(e.target.value)}
+                              className="h-8 flex-1 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground"
+                            >
+                              <option value="pending_details">Details Pending</option>
+                              <option value="details_submitted">Review Pending</option>
+                              <option value="quotation_sent">Quotation Sent</option>
+                              <option value="paid">Paid (Awaiting Activation)</option>
+                              <option value="active">Activated</option>
+                            </select>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={updatingOnboarding}
+                              onClick={() => handleUpdateMerchantStatus(selectedMerchantStatus || user.merchantStatus || "pending_details")}
+                              className="h-8 px-3 text-xs font-semibold"
+                            >
+                              {updatingOnboarding ? "Saving..." : "Update"}
+                            </Button>
+                          </div>
+                        </div>
+                        <div className="pt-1 space-y-1.5">
+                          <span className="text-muted-foreground font-medium block">Payment Update (Quotation Fee)</span>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder={String(user.quotationAmount || 0)}
+                              value={paymentAmountInput}
+                              onChange={(e) => setPaymentAmountInput(e.target.value)}
+                              className="h-8 flex-1 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground"
+                            />
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={updatingPayment}
+                              onClick={handleUpdatePayment}
+                              className="h-8 px-3 text-xs font-semibold text-purple-700 border-purple-200 hover:bg-purple-50"
+                            >
+                              {updatingPayment ? "Updating..." : "Mark Paid"}
+                            </Button>
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>

@@ -4,6 +4,7 @@ import Booking from "../models/Booking.js";
 import { verifyToken, requireRole } from "../middleware/auth.js";
 import { upload } from "../utils/upload.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
+import { emitResourceChanged } from "../realtime.js";
 
 const router = Router();
 
@@ -411,6 +412,7 @@ router.post("/", verifyToken, requireRole("merchant", "admin"), upload.fields([
     }
 
     const event = await Event.create(eventData);
+    emitResourceChanged({ resource: "events", action: "create", actorId: req.user._id });
     res.status(201).json({ event });
   } catch (error) {
     res.status(500).json({ error: "Server error" });
@@ -614,6 +616,7 @@ router.patch("/:id", verifyToken, upload.fields([
     if (event.imagePublicId && update.imagePublicId && event.imagePublicId !== update.imagePublicId) {
       deleteFromCloudinary(event.imagePublicId).catch(() => {});
     }
+    emitResourceChanged({ resource: "events", action: "update", actorId: req.user._id });
     res.json({ event: updatedEvent });
   } catch (error) {
     res.status(500).json({ error: "Server error" });

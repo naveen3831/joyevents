@@ -23,6 +23,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   File? _avatarFile;
+  bool _isEditing = false;
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -112,9 +113,44 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = AuthService().currentUser;
 
     return Scaffold(
-      appBar: const CustomerAppBar(
-        title: 'Edit Profile',
+      backgroundColor: const Color(0xFFF8F8FC),
+      appBar: CustomerAppBar(
+        title: _isEditing ? 'Edit Profile' : 'Profile Details',
         showBack: true,
+        actions: [
+          if (!_isEditing)
+            TextButton.icon(
+              onPressed: () => setState(() => _isEditing = true),
+              icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.primaryColor),
+              label: const Text(
+                'Edit',
+                style: TextStyle(
+                  color: AppTheme.primaryColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            )
+          else
+            TextButton(
+              onPressed: () {
+                final u = AuthService().currentUser;
+                _nameController.text = u?.name ?? '';
+                _phoneController.text = u?.phone ?? '';
+                setState(() {
+                  _avatarFile = null;
+                  _errorMessage = null;
+                  _isEditing = false;
+                });
+              },
+              child: const Text(
+                'Cancel',
+                style: TextStyle(
+                  color: AppTheme.subtitleColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
@@ -140,9 +176,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 const SizedBox(height: 20),
               ],
 
-              // Avatar Picker
+              // Avatar Picker (interactive only in edit mode)
               GestureDetector(
-                onTap: _pickAvatar,
+                onTap: _isEditing ? _pickAvatar : null,
                 child: Stack(
                   children: [
                     Container(
@@ -180,54 +216,153 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               ),
                             ),
                     ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: const BoxDecoration(
-                          color: AppTheme.primaryColor,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.camera_alt_rounded,
-                          size: 16,
-                          color: Colors.white,
+                    if (_isEditing)
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: AppTheme.primaryColor,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt_rounded,
+                            size: 16,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
 
               const SizedBox(height: 24),
 
-              AppTextField(
-                controller: _nameController,
-                label: 'Full Name',
-                prefixIcon: const Icon(Icons.person_outline, size: 20),
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) return 'Please enter your name';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 18),
-              AppTextField(
-                controller: _phoneController,
-                label: 'Phone Number',
-                hint: '+91 9876543210',
-                keyboardType: TextInputType.phone,
-                prefixIcon: const Icon(Icons.phone_outlined, size: 20),
-              ),
-              const SizedBox(height: 28),
-              AppButton(
-                text: 'Save Changes',
-                isLoading: _isLoading,
-                onPressed: _isLoading ? null : _handleSave,
-              ),
+              if (!_isEditing) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFEEF2F6)),
+                  ),
+                  child: Column(
+                    children: [
+                      _DetailItem(
+                        icon: Icons.person_outline_rounded,
+                        label: 'Full Name',
+                        value: (user?.name ?? '').isNotEmpty ? user!.name : '—',
+                      ),
+                      const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      _DetailItem(
+                        icon: Icons.email_outlined,
+                        label: 'Email',
+                        value: (user?.email ?? '').isNotEmpty ? user!.email : '—',
+                      ),
+                      const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      _DetailItem(
+                        icon: Icons.phone_outlined,
+                        label: 'Phone Number',
+                        value: (user?.phone ?? '').isNotEmpty ? user!.phone! : 'Not added',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                AppButton(
+                  text: 'Edit Profile',
+                  icon: Icons.edit_outlined,
+                  showArrow: false,
+                  onPressed: () => setState(() => _isEditing = true),
+                ),
+              ] else ...[
+                AppTextField(
+                  controller: _nameController,
+                  label: 'Full Name',
+                  prefixIcon: const Icon(Icons.person_outline, size: 20),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) return 'Please enter your name';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 18),
+                AppTextField(
+                  controller: _phoneController,
+                  label: 'Phone Number',
+                  hint: '+91 9876543210',
+                  keyboardType: TextInputType.phone,
+                  prefixIcon: const Icon(Icons.phone_outlined, size: 20),
+                ),
+                const SizedBox(height: 28),
+                AppButton(
+                  text: 'Save Changes',
+                  isLoading: _isLoading,
+                  onPressed: _isLoading ? null : _handleSave,
+                ),
+              ],
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DetailItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _DetailItem({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1EEFA),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 18, color: AppTheme.primaryColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppTheme.subtitleColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

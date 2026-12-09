@@ -8,13 +8,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class ApiConfig {
   static const _storage = FlutterSecureStorage();
   static const bool isProduction =
-      bool.fromEnvironment('IS_PRODUCTION', defaultValue: true);
+      bool.fromEnvironment('IS_PRODUCTION', defaultValue: false);
 
   // Development Candidate Base URLs
   static const String adbUsbBaseUrl = 'http://127.0.0.1:5000/api';
   static const String localhostBaseUrl = 'http://localhost:5000/api';
   static const String emulatorBaseUrl = 'http://10.0.2.2:5000/api';
-  static const String lanBaseUrl = 'http://192.168.88.19:5000/api';
+  static const String lanBaseUrl = 'http://192.168.1.68:5000/api';
   static const String publicTunnelBaseUrl = 'https://cold-tools-think.loca.lt/api';
 
   // Production Live Base URL
@@ -54,6 +54,9 @@ class ApiConfig {
         debugPrint('[ApiConfig] Error loading saved IP: $e');
       }
     } finally {
+      if (kDebugMode && !isProduction && _overrideBaseUrl.isEmpty) {
+        await autoDetectWorkingServer();
+      }
       _initialized = true;
     }
   }
@@ -72,7 +75,7 @@ class ApiConfig {
     if (_overrideBaseUrl.isNotEmpty) {
       return _overrideBaseUrl;
     }
-    return prodBaseUrl;
+    return emulatorBaseUrl;
   }
 
   static set baseUrl(String value) {
@@ -104,7 +107,7 @@ class ApiConfig {
   }
 
   static String get wsUrl {
-    if (kReleaseMode || isProduction || _overrideBaseUrl.isEmpty) {
+    if (kReleaseMode || isProduction) {
       return prodWsUrl;
     }
     final current = baseUrl;
@@ -137,14 +140,16 @@ class ApiConfig {
 
   /// Probes candidate backend servers and auto-switches to the first responsive server
   static Future<String?> autoDetectWorkingServer() async {
-    final candidates = [
-      prodBaseUrl,
-      adbUsbBaseUrl,
-      localhostBaseUrl,
-      emulatorBaseUrl,
-      lanBaseUrl,
-      publicTunnelBaseUrl,
-    ];
+    final candidates = (kReleaseMode || isProduction)
+        ? [prodBaseUrl]
+        : [
+            adbUsbBaseUrl,
+            emulatorBaseUrl,
+            lanBaseUrl,
+            localhostBaseUrl,
+            publicTunnelBaseUrl,
+            prodBaseUrl,
+          ];
 
     final dio = Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 4),

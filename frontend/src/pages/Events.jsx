@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useRealtimeEvent } from "@/hooks/useRealtimeEvent";
 import { formatCurrency } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Filter, X, Loader2, ChevronLeft, ChevronRight, ArrowRight, Copy } from "lucide-react";
@@ -35,6 +36,12 @@ const Events = () => {
     const [favMap, setFavMap] = useState({});
     const { isLoggedIn, role, token } = useAuth();
     const navigate = useNavigate();
+
+    useRealtimeEvent("realtime:resource-changed", useCallback((detail) => {
+        if (detail?.resource === "events") {
+            apiListEvents().then((res) => setEvents(res.events || [])).catch(() => {});
+        }
+    }, []));
 
     useEffect(() => {
         loadEvents();
@@ -85,9 +92,21 @@ const Events = () => {
         }
     };
 
+    useRealtimeEvent("realtime:resource-changed", useCallback((detail) => {
+        if (detail?.resource === "events") {
+            apiListEvents().then((res) => setEvents(res.events || [])).catch(() => {});
+        }
+    }, []));
+
     useEffect(() => {
         loadCategories();
     }, []);
+
+    useRealtimeEvent("realtime:resource-changed", useCallback((detail) => {
+        if (detail?.resource === "events") {
+            apiListEvents().then((res) => setEvents(res.events || [])).catch(() => {});
+        }
+    }, []));
 
     useEffect(() => {
         const loadPromoCodes = async () => {
@@ -103,6 +122,12 @@ const Events = () => {
         };
         loadPromoCodes();
     }, []);
+
+    useRealtimeEvent("realtime:resource-changed", useCallback((detail) => {
+        if (detail?.resource === "events") {
+            apiListEvents().then((res) => setEvents(res.events || [])).catch(() => {});
+        }
+    }, []));
 
     useEffect(() => {
         if (!isLoggedIn || role !== "customer") return;

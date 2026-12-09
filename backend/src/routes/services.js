@@ -5,6 +5,7 @@ import { verifyToken, requireRole } from "../middleware/auth.js";
 import { escapeRegex } from "../middleware/security.js";
 import { upload } from "../utils/upload.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
+import { emitResourceChanged } from "../realtime.js";
 
 const router = Router();
 
@@ -278,6 +279,7 @@ router.post("/", verifyToken, requireRole("merchant", "admin"), upload.fields([
       maxGuests: parseInt(maxGuests) || 100,
       createdBy: req.user._id
     });
+    emitResourceChanged({ resource: "services", action: "create", actorId: req.user._id });
     res.status(201).json({ service });
   } catch (error) {
     res.status(500).json({ error: "Server error" });
@@ -397,6 +399,7 @@ router.patch("/:id", verifyToken, requireRole("merchant", "admin"), upload.field
     if (service.imagePublicId && update.imagePublicId && service.imagePublicId !== update.imagePublicId) {
       deleteFromCloudinary(service.imagePublicId).catch(() => {});
     }
+    emitResourceChanged({ resource: "services", action: "update", actorId: req.user._id });
     res.json({ service: updatedService });
   } catch (error) {
     res.status(500).json({ error: "Server error" });

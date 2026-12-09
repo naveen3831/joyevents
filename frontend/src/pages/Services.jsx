@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { STATIC_IMAGES } from "@/lib/staticImages";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
+import { useRealtimeEvent } from "@/hooks/useRealtimeEvent";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { apiListServices, apiListCategories, apiValidatePromoCode, apiGetAllPromoCodes } from "@/lib/api";
@@ -172,6 +173,12 @@ const Services = () => {
         }
         catch { }
     }, [isLoggedIn, services]);
+    useRealtimeEvent("realtime:resource-changed", useCallback((detail) => {
+        if (detail?.resource === "services") {
+            apiListServices().then((res) => setServices(res.services || [])).catch(() => {});
+        }
+    }, []));
+
     useEffect(() => {
         apiListServices()
             .then((res) => setServices((res.services || []).filter((s) => s.active !== false)))
