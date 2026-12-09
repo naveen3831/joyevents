@@ -7,6 +7,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// Local LAN IP (192.168.88.19), Public Tunnels, and Production endpoints.
 class ApiConfig {
   static const _storage = FlutterSecureStorage();
+  static const bool isProduction =
+      bool.fromEnvironment('IS_PRODUCTION', defaultValue: true);
 
   // Development Candidate Base URLs
   static const String adbUsbBaseUrl = 'http://127.0.0.1:5000/api';
@@ -62,9 +64,9 @@ class ApiConfig {
     await _storage.delete(key: keyCustomIp);
   }
 
-  /// Active Base URL for API requests. Always uses HTTPS production server in release builds.
+  /// Active Base URL for API requests. Always uses HTTPS production server when isProduction or kReleaseMode is true.
   static String get baseUrl {
-    if (kReleaseMode) {
+    if (kReleaseMode || isProduction) {
       return prodBaseUrl;
     }
     if (_overrideBaseUrl.isNotEmpty) {
@@ -74,7 +76,7 @@ class ApiConfig {
   }
 
   static set baseUrl(String value) {
-    if (kReleaseMode) return;
+    if (kReleaseMode || isProduction) return;
     final normalized = normalizeUrl(value);
     if (normalized == prodBaseUrl) {
       _overrideBaseUrl = '';
@@ -102,14 +104,14 @@ class ApiConfig {
   }
 
   static String get wsUrl {
-    if (kReleaseMode || _overrideBaseUrl.isEmpty) {
+    if (kReleaseMode || isProduction || _overrideBaseUrl.isEmpty) {
       return prodWsUrl;
     }
     final current = baseUrl;
     final uri = Uri.parse(current);
     final scheme = uri.scheme == 'https' ? 'wss' : 'ws';
-    final port = uri.port > 0 ? uri.port : 5000;
-    return '$scheme://${uri.host}:$port/ws';
+    final portPart = uri.hasPort ? ':${uri.port}' : '';
+    return '$scheme://${uri.host}$portPart/ws';
   }
 
   // Base domain for resolving image URLs (strips /api)
