@@ -85,7 +85,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(
             'My Profile',
             style: GoogleFonts.poppins(
-              fontSize: 25,
+              fontSize: 21,
               fontWeight: FontWeight.w800,
               color: AppTheme.textColor,
               letterSpacing: -0.4,
@@ -135,7 +135,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(width: 10),
               _CircleActionButton(
-                icon: Icons.notifications_none_rounded,
+                icon: Icons.notifications_active_rounded,
                 onPressed: () => context.push('/customer/notifications'),
               ),
             ],
@@ -284,12 +284,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 6),
                 _CleanMenuTile(
-                  icon: Icons.gavel_rounded,
+                  icon: Icons.description_rounded,
                   title: 'Terms & Conditions',
                   onTap: () => context.push('/terms'),
                 ),
                 _CleanMenuTile(
-                  icon: Icons.shield_outlined,
+                  icon: Icons.verified_user_rounded,
                   title: 'Privacy Policy',
                   onTap: () => context.push('/privacy'),
                 ),
@@ -337,7 +337,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ? user.name[0].toUpperCase()
                                   : 'U',
                               style: GoogleFonts.poppins(
-                                fontSize: 26,
+                                fontSize: 20,
                                 fontWeight: FontWeight.w700,
                                 color: AppTheme.primaryColor,
                               ),
@@ -345,7 +345,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,7 +355,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
-                                fontSize: 18,
+                                fontSize: 15.5,
                                 fontWeight: FontWeight.w700,
                                 color: AppTheme.textColor,
                               ),
@@ -366,7 +366,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
-                                fontSize: 13,
+                                fontSize: 12,
                                 color: AppTheme.subtitleColor,
                               ),
                             ),
@@ -413,36 +413,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
 
               // ── EVENT WALLET CARD ─────────────────────────────────────────
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: InkWell(
                   onTap: () => context.push('/customer/wallet'),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   child: Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF1EEFA),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
                       children: [
                         Container(
-                          width: 48,
-                          height: 48,
+                          width: 40,
+                          height: 40,
                           decoration: BoxDecoration(
                             color: const Color(0xFFE4DDFB),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
                             Icons.account_balance_wallet_outlined,
                             color: AppTheme.primaryColor,
-                            size: 24,
+                            size: 20,
                           ),
                         ),
-                        const SizedBox(width: 14),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -450,7 +450,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Text(
                                 'Event Wallet',
                                 style: GoogleFonts.poppins(
-                                  fontSize: 12.5,
+                                  fontSize: 11.5,
                                   color: AppTheme.subtitleColor,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -458,7 +458,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Text(
                                 _formatCurrency(user.walletBalance),
                                 style: GoogleFonts.poppins(
-                                  fontSize: 21,
+                                  fontSize: 17.5,
                                   fontWeight: FontWeight.w800,
                                   color: AppTheme.textColor,
                                 ),
@@ -468,8 +468,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 9,
+                            horizontal: 14,
+                            vertical: 7,
                           ),
                           decoration: BoxDecoration(
                             color: AppTheme.primaryColor,
@@ -507,42 +507,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 6),
 
               _CleanMenuTile(
-                icon: Icons.person_outline_rounded,
+                icon: Icons.manage_accounts_rounded,
                 title: 'Edit Profile',
                 onTap: () => context.push('/customer/edit-profile'),
               ),
               _CleanMenuTile(
-                icon: Icons.chat_bubble_outline_rounded,
+                icon: Icons.forum_rounded,
                 title: 'My Messages',
                 onTap: () => context.push('/customer/messages'),
               ),
               _CleanMenuTile(
-                icon: Icons.favorite_outline_rounded,
+                icon: Icons.bookmark_rounded,
                 title: 'Saved Favorites',
                 onTap: () => context.push('/customer/favorites'),
               ),
               _CleanMenuTile(
-                icon: Icons.notifications_none_rounded,
+                icon: Icons.notifications_active_rounded,
                 title: 'Notifications',
                 onTap: () => context.push('/customer/notifications'),
               ),
               _CleanMenuTile(
-                icon: Icons.lock_outline_rounded,
+                icon: Icons.key_rounded,
                 title: 'Change Password',
                 onTap: () => context.push('/customer/change-password'),
               ),
               _CleanMenuTile(
-                icon: Icons.gavel_rounded,
+                icon: Icons.description_rounded,
                 title: 'Terms & Conditions',
                 onTap: () => context.push('/terms'),
               ),
               _CleanMenuTile(
-                icon: Icons.shield_outlined,
+                icon: Icons.verified_user_rounded,
                 title: 'Privacy Policy',
                 onTap: () => context.push('/privacy'),
               ),
               _CleanMenuTile(
-                icon: Icons.delete_outline_rounded,
+                icon: Icons.person_remove_rounded,
                 title: 'Request Delete Account',
                 isDestructive: true,
                 showDivider: false,

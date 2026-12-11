@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -17,7 +17,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  static const int _totalPages = 3;
+  static const _slides = <_OnboardingData>[
+    _OnboardingData(
+      icon: Icons.event_available_rounded,
+      badge: 'EVENTS',
+      title: 'Discover Events\nNear You',
+      subtitle:
+          'Find concerts, sports, festivals, and curated local experiences in one place.',
+      topChipIcon: Icons.music_note_rounded,
+      topChipLabel: 'Live Music',
+      bottomChipIcon: Icons.confirmation_number_rounded,
+      bottomChipLabel: 'Instant Tickets',
+    ),
+    _OnboardingData(
+      icon: Icons.storefront_rounded,
+      badge: 'SERVICES',
+      title: 'Book Trusted\nEvent Services',
+      subtitle:
+          'Hire verified decorators, caterers, photographers, and venues with transparent pricing.',
+      topChipIcon: Icons.verified_rounded,
+      topChipLabel: 'Verified Pros',
+      bottomChipIcon: Icons.camera_alt_rounded,
+      bottomChipLabel: 'Decor & Media',
+    ),
+    _OnboardingData(
+      icon: Icons.notifications_active_rounded,
+      badge: 'REALTIME',
+      title: 'Instant Checkout\n& Live Updates',
+      subtitle:
+          'Pay securely, track your bookings in real time, and get instant status notifications.',
+      topChipIcon: Icons.account_balance_wallet_rounded,
+      topChipLabel: 'Fast Pay',
+      bottomChipIcon: Icons.bolt_rounded,
+      bottomChipLabel: 'Live Alerts',
+    ),
+  ];
 
   @override
   void dispose() {
@@ -31,9 +65,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _onNextPressed() {
-    if (_currentPage < _totalPages - 1) {
+    if (_currentPage < _slides.length - 1) {
       _pageController.nextPage(
-        duration: const Duration(milliseconds: 340),
+        duration: const Duration(milliseconds: 300),
         curve: Curves.easeOutCubic,
       );
     } else {
@@ -43,336 +77,309 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isLastPage = _currentPage == _totalPages - 1;
+    final isLastPage = _currentPage == _slides.length - 1;
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top bar: Logo + Skip
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 16, 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SvgPicture.asset(
-                        'assets/images/eventoza_logo.svg',
-                        height: 34,
-                        fit: BoxFit.contain,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'EVENTOZA',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.textColor,
-                          letterSpacing: 1.0,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Top Bar: Logo + Skip
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 16, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.asset(
+                            'assets/images/eventoza_logo.png',
+                            width: 32,
+                            height: 32,
+                            fit: BoxFit.cover,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  TextButton(
-                    onPressed: _finishToLogin,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.subtitleColor,
-                      backgroundColor: const Color(0xFFF8FAFC),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(99),
-                        side: const BorderSide(color: AppTheme.borderColor),
-                      ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'EVENTOZA',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textColor,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      'Skip',
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    if (!isLastPage)
+                      TextButton(
+                        onPressed: _finishToLogin,
+                        child: Text(
+                          'Skip',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.subtitleColor,
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 40),
+                  ],
+                ),
+              ),
+
+              // 3 Clean Slides
+              Expanded(
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: _slides.length,
+                  onPageChanged: (index) {
+                    setState(() => _currentPage = index);
+                  },
+                  itemBuilder: (context, index) {
+                    return _OnboardingSlide(data: _slides[index]);
+                  },
+                ),
+              ),
+
+              // Bottom Page Indicator + Primary Button
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(_slides.length, (index) {
+                        final active = index == _currentPage;
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          width: active ? 24 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: active
+                                ? AppTheme.primaryColor
+                                : const Color(0xFFE2E8F0),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        );
+                      }),
                     ),
-                  ),
-                ],
-              ),
-            ),
-
-            // 3-page redesigned carousel
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                onPageChanged: (index) {
-                  setState(() => _currentPage = index);
-                },
-                children: const [
-                  _OnboardingSlide(
-                    stepLabel: '01 / 03',
-                    title: 'Discover Unforgettable\nEvents',
-                    subtitle:
-                        'Explore curated concerts, weddings, corporate gatherings, and local experiences tailored for you.',
-                    visual: _DiscoverEventsVisual(),
-                  ),
-                  _OnboardingSlide(
-                    stepLabel: '02 / 03',
-                    title: 'Book Services With\nConfidence',
-                    subtitle:
-                        'Connect with verified venues, caterers, and photographers, and manage every booking seamlessly.',
-                    visual: _BookServicesVisual(),
-                  ),
-                  _OnboardingSlide(
-                    stepLabel: '03 / 03',
-                    title: 'Seamless Checkout &\nLive Updates',
-                    subtitle:
-                        'Pay securely with JoyEvents Wallet, track your upcoming bookings, and chat directly with organisers.',
-                    visual: _CheckoutUpdatesVisual(),
-                  ),
-                ],
-              ),
-            ),
-
-            // Bottom indicator + actions
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(_totalPages, (index) {
-                      final active = index == _currentPage;
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 240),
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        width: active ? 28 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: active
-                              ? AppTheme.primaryColor
-                              : AppTheme.borderColor,
-                          borderRadius: BorderRadius.circular(99),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: _onNextPressed,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryColor,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: _onNextPressed,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            isLastPage ? 'Get Started' : 'Next',
-                            style: GoogleFonts.poppins(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              isLastPage ? 'Get Started' : 'Continue',
+                              style: GoogleFonts.poppins(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Icon(
-                            isLastPage
-                                ? Icons.login_rounded
-                                : Icons.arrow_forward_rounded,
-                            size: 18,
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            const Icon(Icons.arrow_forward_rounded, size: 19),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _OnboardingData {
+  final IconData icon;
+  final String badge;
+  final String title;
+  final String subtitle;
+  final IconData topChipIcon;
+  final String topChipLabel;
+  final IconData bottomChipIcon;
+  final String bottomChipLabel;
+
+  const _OnboardingData({
+    required this.icon,
+    required this.badge,
+    required this.title,
+    required this.subtitle,
+    required this.topChipIcon,
+    required this.topChipLabel,
+    required this.bottomChipIcon,
+    required this.bottomChipLabel,
+  });
 }
 
 class _OnboardingSlide extends StatelessWidget {
-  final String stepLabel;
-  final String title;
-  final String subtitle;
-  final Widget visual;
+  final _OnboardingData data;
 
-  const _OnboardingSlide({
-    required this.stepLabel,
-    required this.title,
-    required this.subtitle,
-    required this.visual,
-  });
+  const _OnboardingSlide({required this.data});
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-          visual,
-          const SizedBox(height: 28),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Editorial Hero Showcase Card
+          Container(
+            width: double.infinity,
+            height: 228,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFF5F2FF), Color(0xFFEDE9FE)],
+              ),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: const Color(0xFFE4DDFB)),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Subtle decorative circles
+                Positioned(
+                  top: -24,
+                  right: -24,
+                  child: Container(
+                    width: 110,
+                    height: 110,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.45),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: -28,
+                  left: -20,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.35),
+                    ),
+                  ),
+                ),
+                // Central Gradient Icon Card
+                Container(
+                  width: 88,
+                  height: 88,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
+                    ),
+                    borderRadius: BorderRadius.circular(26),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primaryColor.withValues(alpha: 0.30),
+                        blurRadius: 24,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    data.icon,
+                    size: 42,
+                    color: Colors.white,
+                  ),
+                ),
+                // Top-Right Floating Pill
+                Positioned(
+                  top: 20,
+                  right: 18,
+                  child: _FloatingPill(
+                    icon: data.topChipIcon,
+                    label: data.topChipLabel,
+                  ),
+                ),
+                // Bottom-Left Floating Pill
+                Positioned(
+                  bottom: 20,
+                  left: 18,
+                  child: _FloatingPill(
+                    icon: data.bottomChipIcon,
+                    label: data.bottomChipLabel,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 32),
+
+          // Category Pill
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: AppTheme.tintVioletBg,
+              color: const Color(0xFFF1EEFA),
               borderRadius: BorderRadius.circular(99),
             ),
             child: Text(
-              stepLabel,
+              data.badge,
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
                 color: AppTheme.primaryColor,
-                letterSpacing: 0.8,
               ),
             ),
           ),
-          const SizedBox(height: 12),
+
+          const SizedBox(height: 14),
+
+          // Title
           Text(
-            title,
+            data.title,
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
+              fontSize: 25,
+              fontWeight: FontWeight.w800,
               color: AppTheme.textColor,
-              height: 1.22,
-              letterSpacing: -0.4,
+              height: 1.2,
+              letterSpacing: -0.5,
             ),
           ),
+
           const SizedBox(height: 12),
+
+          // Subtitle
           Text(
-            subtitle,
+            data.subtitle,
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
-              fontSize: 13.5,
+              fontSize: 14,
               color: AppTheme.subtitleColor,
-              height: 1.55,
-            ),
-          ),
-        ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Slide 1 Visual: Event discovery preview card with category chips.
-class _DiscoverEventsVisual extends StatelessWidget {
-  const _DiscoverEventsVisual();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 330),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFF5F0FE), Color(0xFFFDF2F7)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppTheme.borderColor.withValues(alpha: 0.7)),
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: AppTheme.cardShadow,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        gradient: AppTheme.gradientPrimaryDiagonal,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.celebration_rounded,
-                        color: Colors.white,
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Live Music & Galas',
-                            style: GoogleFonts.poppins(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textColor,
-                            ),
-                          ),
-                          Text(
-                            'Curated near your city',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11.5,
-                              color: AppTheme.subtitleColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                const Divider(height: 1, color: AppTheme.borderColor),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: const [
-                    _MiniChip(
-                      icon: Icons.music_note_rounded,
-                      label: 'Concerts',
-                      bg: AppTheme.tintVioletBg,
-                      fg: AppTheme.tintVioletFg,
-                    ),
-                    _MiniChip(
-                      icon: Icons.favorite_rounded,
-                      label: 'Weddings',
-                      bg: AppTheme.tintPinkBg,
-                      fg: AppTheme.tintPinkFg,
-                    ),
-                    _MiniChip(
-                      icon: Icons.business_center_rounded,
-                      label: 'Corporate',
-                      bg: AppTheme.tintBlueBg,
-                      fg: AppTheme.tintBlueFg,
-                    ),
-                  ],
-                ),
-              ],
+              height: 1.5,
             ),
           ),
         ],
@@ -381,255 +388,47 @@ class _DiscoverEventsVisual extends StatelessWidget {
   }
 }
 
-/// Slide 2 Visual: Verified vendor & service booking preview card.
-class _BookServicesVisual extends StatelessWidget {
-  const _BookServicesVisual();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 330),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFDF2F7), Color(0xFFFEF3EC)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppTheme.borderColor.withValues(alpha: 0.7)),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: AppTheme.cardShadow,
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppTheme.tintPinkBg,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.verified_user_rounded,
-                    color: AppTheme.tintPinkFg,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Verified Event Partners',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textColor,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          const Icon(Icons.star_rounded,
-                              size: 15, color: AppTheme.warningColor),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              'Top-rated venues & vendors',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                fontSize: 11.5,
-                                color: AppTheme.subtitleColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            const Divider(height: 1, color: AppTheme.borderColor),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: const [
-                _MiniChip(
-                  icon: Icons.camera_alt_rounded,
-                  label: 'Photo',
-                  bg: AppTheme.tintVioletBg,
-                  fg: AppTheme.tintVioletFg,
-                ),
-                _MiniChip(
-                  icon: Icons.restaurant_rounded,
-                  label: 'Catering',
-                  bg: AppTheme.tintOrangeBg,
-                  fg: AppTheme.tintOrangeFg,
-                ),
-                _MiniChip(
-                  icon: Icons.storefront_rounded,
-                  label: 'Venues',
-                  bg: AppTheme.tintPinkBg,
-                  fg: AppTheme.tintPinkFg,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Slide 3 Visual: Secure wallet checkout & live organiser chat preview.
-class _CheckoutUpdatesVisual extends StatelessWidget {
-  const _CheckoutUpdatesVisual();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 330),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFEFF6FF), Color(0xFFF5F0FE)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppTheme.borderColor.withValues(alpha: 0.7)),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: AppTheme.cardShadow,
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppTheme.tintBlueBg,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.account_balance_wallet_rounded,
-                    color: AppTheme.tintBlueFg,
-                    size: 25,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Fast & Secure Checkout',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textColor,
-                        ),
-                      ),
-                      Text(
-                        'Instant passes & booking status',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11.5,
-                          color: AppTheme.subtitleColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            const Divider(height: 1, color: AppTheme.borderColor),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: const [
-                _MiniChip(
-                  icon: Icons.check_circle_outline_rounded,
-                  label: 'Confirmed',
-                  bg: Color(0xFFDCFCE7),
-                  fg: AppTheme.successColor,
-                ),
-                _MiniChip(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  label: 'Live Chat',
-                  bg: AppTheme.tintVioletBg,
-                  fg: AppTheme.tintVioletFg,
-                ),
-                _MiniChip(
-                  icon: Icons.notifications_none_rounded,
-                  label: 'Alerts',
-                  bg: AppTheme.tintBlueBg,
-                  fg: AppTheme.tintBlueFg,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniChip extends StatelessWidget {
+class _FloatingPill extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color bg;
-  final Color fg;
 
-  const _MiniChip({
-    required this.icon,
-    required this.label,
-    required this.bg,
-    required this.fg,
-  });
+  const _FloatingPill({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(99),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFEDE9FE)),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.primaryColor.withValues(alpha: 0.10),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: fg),
-          const SizedBox(width: 5),
+          Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1EEFA),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Icon(icon, size: 14, color: AppTheme.primaryColor),
+          ),
+          const SizedBox(width: 7),
           Text(
             label,
             style: GoogleFonts.poppins(
-              fontSize: 11,
+              fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: fg,
+              color: AppTheme.textColor,
             ),
           ),
         ],

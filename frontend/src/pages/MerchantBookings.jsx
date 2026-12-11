@@ -434,13 +434,10 @@ const MerchantBookings = ({ layout = "merchant" } = {}) => {
                     <TableHeaderCell className="w-[23%] py-2.5 text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground">
                       Booking
                     </TableHeaderCell>
-                    <TableHeaderCell className="w-[18%] py-2.5 text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground">
+                    <TableHeaderCell className="w-[22%] py-2.5 text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground">
                       Customer
                     </TableHeaderCell>
-                    <TableHeaderCell className="w-[19%] py-2.5 text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground">
-                      Location
-                    </TableHeaderCell>
-                    <TableHeaderCell className="w-[15%] py-2.5 text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+                    <TableHeaderCell className="w-[18%] py-2.5 text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                       Date & Time
                     </TableHeaderCell>
                     <TableHeaderCell className="w-[15%] min-w-[140px] py-2.5 text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
@@ -506,26 +503,6 @@ const MerchantBookings = ({ layout = "merchant" } = {}) => {
                                 <div className="text-[11px] text-muted-foreground truncate mt-[2px]" title={b.customer.email}>
                                   {b.customer.email}
                                 </div>
-                              )}
-                            </div>
-                          </TableCell>
-
-                          {/* Location Column */}
-                          <TableCell className="py-2.5 align-middle">
-                            <div className="min-w-0 pr-2">
-                              <div className="text-[12.5px] text-foreground/90 truncate" title={locationInfo.text}>
-                                {locationInfo.text}
-                              </div>
-                              {locationInfo.mapUrl && (
-                                <a
-                                  href={locationInfo.mapUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="text-[11px] text-muted-foreground/70 hover:text-primary transition-colors inline-flex items-center gap-0.5 mt-[2px]"
-                                >
-                                  View map <ExternalLink className="h-2.5 w-2.5" />
-                                </a>
                               )}
                             </div>
                           </TableCell>

@@ -41,6 +41,24 @@ class BookingService {
     }
   }
 
+  // Pay for an approved booking (/api/bookings/:id/pay)
+  Future<BookingModel> payForBooking(String bookingId, String paymentMethod) async {
+    try {
+      final response = await _apiService.dio.patch(
+        '${ApiConfig.bookings}/$bookingId/pay',
+        data: {
+          'paymentMethod': paymentMethod,
+          if (paymentMethod == 'wallet') 'useWallet': true,
+        },
+      );
+      final data = response.data;
+      final bookingData = data['booking'] ?? data;
+      return BookingModel.fromJson(bookingData as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiService.parseError(e);
+    }
+  }
+
   // Submit rating for completed booking
   Future<void> submitRating(String bookingId, double score, String comment) async {
     try {

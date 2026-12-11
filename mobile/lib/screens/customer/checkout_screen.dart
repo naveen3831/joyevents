@@ -8,6 +8,7 @@ import '../../services/auth_service.dart';
 import '../../services/booking_service.dart';
 import '../../services/cart_service.dart';
 import '../../widgets/app_network_image.dart';
+import '../../widgets/map_picker_sheet.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final Map<String, dynamic>? checkoutData;
@@ -36,6 +37,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _dateController = TextEditingController();
   final _timeController = TextEditingController();
   final _locationController = TextEditingController();
+  final _fullAddressController = TextEditingController();
+  final _alternatePhoneController = TextEditingController();
   final _promoController = TextEditingController();
   final _upiController = TextEditingController();
   final _cardNumberController = TextEditingController();
@@ -83,6 +86,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _dateController.dispose();
     _timeController.dispose();
     _locationController.dispose();
+    _fullAddressController.dispose();
+    _alternatePhoneController.dispose();
     _promoController.dispose();
     _upiController.dispose();
     _cardNumberController.dispose();
@@ -145,6 +150,70 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
+  Future<void> _pickLocationOnMap() async {
+    final result = await MapPickerSheet.show(context);
+    if (result != null && mounted) {
+      setState(() {
+        _locationController.text = result.address;
+        if (_fullAddressController.text.trim().isEmpty) {
+          _fullAddressController.text = result.address;
+        }
+      });
+    }
+  }
+
+  Widget _buildLocationAndContactFields() {
+    return Column(
+      children: [
+        TextFormField(
+          controller: _locationController,
+          onChanged: (_) => setState(() {}),
+          style: GoogleFonts.poppins(fontSize: 13),
+          decoration: _fieldDecoration(
+            hint: 'Tap to select location on map',
+            icon: Icons.location_on_outlined,
+          ).copyWith(
+            suffixIcon: IconButton(
+              onPressed: _pickLocationOnMap,
+              tooltip: 'Select on Map',
+              icon: const Icon(
+                Icons.map_rounded,
+                color: AppTheme.primaryColor,
+              ),
+            ),
+          ),
+          onTap: _pickLocationOnMap,
+          validator: (val) {
+            if (val == null || val.trim().isEmpty) {
+              return 'Please select or enter venue/address';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 10),
+        TextFormField(
+          controller: _fullAddressController,
+          maxLines: 2,
+          style: GoogleFonts.poppins(fontSize: 13),
+          decoration: _fieldDecoration(
+            hint: 'Full Address (House/Flat, Street, Landmark, Pincode)',
+            icon: Icons.home_outlined,
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextFormField(
+          controller: _alternatePhoneController,
+          keyboardType: TextInputType.phone,
+          style: GoogleFonts.poppins(fontSize: 13),
+          decoration: _fieldDecoration(
+            hint: 'Alternate Phone Number (Optional)',
+            icon: Icons.phone_outlined,
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _pickTime() async {
     final picked = await showTimePicker(
       context: context,
@@ -161,11 +230,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
+  String _formatDateForApi(String dateText) {
+    final trimmed = dateText.trim();
+    final parsed = DateTime.tryParse(trimmed);
+    if (parsed != null) {
+      final y = parsed.year.toString().padLeft(4, '0');
+      final m = parsed.month.toString().padLeft(2, '0');
+      final d = parsed.day.toString().padLeft(2, '0');
+      return '$y-$m-$d';
+    }
+    return trimmed;
+  }
+
+  String _formatTimeForApi(String timeText) {
+    final trimmed = timeText.trim();
+    final match = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$', caseSensitive: false)
+        .firstMatch(trimmed);
+    if (match == null) return trimmed;
+    var hour = int.parse(match.group(1)!);
+    final minute = match.group(2)!;
+    final period = match.group(3)!.toUpperCase();
+    if (period == 'PM' && hour < 12) hour += 12;
+    if (period == 'AM' && hour == 12) hour = 0;
+    return '${hour.toString().padLeft(2, '0')}:$minute';
+  }
+
   Future<void> _handleConfirmBooking() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final isService = _type == 'service';
     final user = AuthService().currentUser;
-    if (_paymentMethod == 'wallet' && (user?.walletBalance ?? 0) < _totalPrice) {
+    if (!isService &&
+        _paymentMethod == 'wallet' &&
+        (user?.walletBalance ?? 0) < _totalPrice) {
       setState(() {
         _errorMessage =
             'Insufficient wallet balance. Please add funds or choose another payment method.';
@@ -183,17 +280,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (_type == 'event') 'eventName': _title else 'serviceName': _title,
         if (_type == 'event') 'eventId': _itemId else 'serviceId': _itemId,
         'price': _totalPrice,
-        'date': _dateController.text.trim(),
-        'time': _timeController.text.trim(),
+        'date': _formatDateForApi(_dateController.text),
+        'time': _formatTimeForApi(_timeController.text),
         'quantity': _quantity,
         'paymentMethod': _paymentMethod,
         'customerLocation': _locationController.text.trim(),
+        if (_fullAddressController.text.trim().isNotEmpty)
+          'fullAddress': _fullAddressController.text.trim(),
+        if (_alternatePhoneController.text.trim().isNotEmpty)
+          'alternatePhone': _alternatePhoneController.text.trim(),
         if (_ticketType != null) 'ticketType': _ticketType,
-        if (_paymentMethod == 'wallet') 'useWallet': true,
-        if (_paymentMethod == 'wallet') 'walletAmountPaid': _totalPrice,
-        if (_paymentMethod == 'upi')
+        if (isService) 'deferPayment': true,
+        if (!isService && _paymentMethod == 'wallet') 'useWallet': true,
+        if (!isService && _paymentMethod == 'wallet')
+          'walletAmountPaid': _totalPrice,
+        if (!isService && _paymentMethod == 'upi')
           'paymentDetails': {'upiId': _upiController.text.trim()},
-        if (_paymentMethod == 'card')
+        if (!isService && _paymentMethod == 'card')
           'paymentDetails': {
             'cardNumber': _cardNumberController.text.trim(),
             'cvv': _cardCvvController.text.trim(),
@@ -215,31 +318,150 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         showDialog(
           context: context,
           barrierDismissible: false,
-          builder: (ctx) => AlertDialog(
+          builder: (ctx) => Dialog(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(24),
             ),
-            title: const Row(
-              children: [
-                Icon(Icons.check_circle_rounded,
-                    color: AppTheme.successColor, size: 28),
-                SizedBox(width: 10),
-                Text('Booking Confirmed!'),
-              ],
-            ),
-            content: Text(
-              'Your booking for "$_title" has been placed successfully.',
-              style: GoogleFonts.poppins(fontSize: 13.5),
-            ),
-            actions: [
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  context.go('/customer/bookings');
-                },
-                child: const Text('View My Bookings'),
+            insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: AppTheme.successColor.withOpacity(0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppTheme.successColor,
+                      size: 44,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Booking Confirmed!',
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF111827),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Your reservation has been placed successfully.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      color: Color(0xFF6B7280),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppTheme.backgroundColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppTheme.borderColor),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _title,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF111827),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(Icons.calendar_today_rounded,
+                                size: 14, color: Color(0xFF6B7280)),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '${_formattedDateLabel()} • ${_timeController.text.trim()}',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  color: Color(0xFF6B7280),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Total Paid',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: Color(0xFF6B7280),
+                              ),
+                            ),
+                            Text(
+                              '₹${_totalPrice.toStringAsFixed(0)}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        context.go('/customer/bookings');
+                      },
+                      style: ElevatedButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text('View My Bookings'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 40,
+                    child: TextButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        context.go('/customer/home');
+                      },
+                      child: Text(
+                        'Back to Home',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF6B7280),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       }
@@ -714,26 +936,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              TextFormField(
-                                controller: _locationController,
-                                onChanged: (_) => setState(() {}),
-                                style: GoogleFonts.poppins(fontSize: 13),
-                                decoration: _fieldDecoration(
-                                  hint: 'Venue / Service Address',
-                                  icon: Icons.location_on_outlined,
-                                ).copyWith(
-                                  suffixIcon: const Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: AppTheme.subtitleColor,
-                                  ),
-                                ),
-                                validator: (val) {
-                                  if (val == null || val.trim().isEmpty) {
-                                    return 'Please enter venue or address';
-                                  }
-                                  return null;
-                                },
-                              ),
+                              _buildLocationAndContactFields(),
                             ],
                           ),
                         ),
@@ -901,21 +1104,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 ],
                               ),
                               const SizedBox(height: 10),
-                              TextFormField(
-                                controller: _locationController,
-                                onChanged: (_) => setState(() {}),
-                                style: GoogleFonts.poppins(fontSize: 13),
-                                decoration: _fieldDecoration(
-                                  hint: 'Venue / Service Address',
-                                  icon: Icons.location_on_outlined,
-                                ),
-                                validator: (val) {
-                                  if (val == null || val.trim().isEmpty) {
-                                    return 'Please enter venue or address';
-                                  }
-                                  return null;
-                                },
-                              ),
+                              _buildLocationAndContactFields(),
                             ],
                           ),
                         ),
@@ -946,16 +1135,48 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
                       const SizedBox(height: 20),
 
-                      // 5. Payment Method
-                      Text(
-                        'Payment Method',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textColor,
+                      if (_type == 'service') ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryColor.withOpacity(0.06),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppTheme.primaryColor.withOpacity(0.2),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                color: AppTheme.primaryColor,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'No payment required now. You can pay once the admin approves your service request and sets the final amount.',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12.5,
+                                    color: AppTheme.textColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
+                      ] else ...[
+                        // 5. Payment Method
+                        Text(
+                          'Payment Method',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textColor,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
 
                       _PaymentOptionCard(
                         value: 'card',
@@ -1088,6 +1309,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         onChanged: (val) =>
                             setState(() => _paymentMethod = val),
                       ),
+                      ],
                     ],
                   ),
                 ),
@@ -1108,7 +1330,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               top: BorderSide(color: AppTheme.borderColor, width: 1),
             ),
           ),
-          child: isEvent
+          child: (isEvent || _type == 'service')
               ? SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -1131,11 +1353,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               strokeWidth: 2,
                             ),
                           )
-                        : const Icon(Icons.lock_outline_rounded, size: 18),
+                        : Icon(
+                            _type == 'service'
+                                ? Icons.send_rounded
+                                : Icons.lock_outline_rounded,
+                            size: 18,
+                          ),
                     label: Text(
                       _isLoading
                           ? 'Processing...'
-                          : 'Pay ${_formatCurrency(_totalPrice)}',
+                          : (_type == 'service'
+                              ? 'Request Booking'
+                              : 'Pay ${_formatCurrency(_totalPrice)}'),
                       style: GoogleFonts.poppins(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w600,

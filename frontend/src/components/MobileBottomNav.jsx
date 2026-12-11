@@ -29,10 +29,10 @@ const MobileBottomNav = () => {
         ];
     } else {
         navItems = [
-            { to: "/customer-dashboard/browse-services", label: "Browse", icon: Compass },
-            { to: "/customer-dashboard/bookings", label: "Bookings", icon: CalendarDays },
-            { to: "/customer-dashboard", label: "Home", icon: Home, exact: true, isCenter: true },
-            { to: "/customer-dashboard/messages", label: "Messages", icon: MessageSquare },
+            { to: "/customer-dashboard", label: "Home", icon: Home, exact: true },
+            { to: "/customer-dashboard/browse-events", label: "Events", icon: Calendar },
+            { to: "/customer-dashboard/browse-services", label: "Services", icon: Store },
+            { to: "/customer-dashboard/bookings", label: "Bookings", icon: Ticket },
             { to: "/customer-dashboard/profile", label: "Profile", icon: User },
         ];
     }

@@ -56,41 +56,41 @@ class CategoryImageMapper {
       return Icons.music_note_rounded;
     }
     if (key.contains('wedding')) {
-      return Icons.favorite_rounded;
+      return Icons.favorite_border_rounded;
     }
     if (key.contains('corporate') || key.contains('business')) {
-      return Icons.business_center_rounded;
+      return Icons.business_center_outlined;
     }
     if (key.contains('birthday') || key.contains('party')) {
-      return Icons.cake_rounded;
+      return Icons.cake_outlined;
     }
     if (key.contains('sport') || key.contains('game')) {
-      return Icons.sports_soccer_rounded;
+      return Icons.emoji_events_outlined;
     }
     if (key.contains('cricket')) {
-      return Icons.sports_cricket_rounded;
+      return Icons.sports_cricket_outlined;
     }
     if (key.contains('cater') || key.contains('food')) {
-      return Icons.restaurant_rounded;
+      return Icons.restaurant_menu_rounded;
     }
     if (key.contains('festiv')) {
-      return Icons.festival_rounded;
+      return Icons.festival_outlined;
     }
     if (key.contains('photo') || key.contains('camera')) {
-      return Icons.camera_alt_rounded;
+      return Icons.camera_alt_outlined;
     }
     if (key.contains('decor')) {
-      return Icons.auto_awesome_rounded;
+      return Icons.auto_awesome_outlined;
     }
     if (key.contains('venue') || key.contains('location')) {
-      return Icons.location_city_rounded;
+      return Icons.apartment_rounded;
     }
     if (key.contains('makeup') || key.contains('beauty')) {
-      return Icons.face_retouching_natural_rounded;
+      return Icons.face_retouching_natural_outlined;
     }
     if (key.contains('transport') || key.contains('travel')) {
-      return Icons.directions_car_rounded;
+      return Icons.directions_car_outlined;
     }
-    return Icons.category_rounded;
+    return Icons.celebration_outlined;
   }
 }

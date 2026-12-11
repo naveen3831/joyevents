@@ -467,7 +467,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 12),
                     SizedBox(
-                      height: 82,
+                      height: 46,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -492,43 +492,40 @@ class _HomeScreenState extends State<HomeScreen> {
                             },
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 180),
-                              width: 74,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
+                                horizontal: 14,
                                 vertical: 10,
                               ),
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? const Color(0xFFEDE9FE)
-                                    : const Color(0xFFF1EEFA),
-                                borderRadius: BorderRadius.circular(16),
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: isSelected
                                       ? AppTheme.primaryColor
-                                      : Colors.transparent,
-                                  width: 1.5,
+                                      : const Color(0xFFE2E8F0),
+                                  width: isSelected ? 1.5 : 1,
                                 ),
                               ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     icon,
-                                    size: 24,
+                                    size: 18,
                                     color: isSelected
                                         ? AppTheme.primaryColor
                                         : const Color(0xFF312E81),
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(width: 8),
                                   Text(
                                     catName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.poppins(
-                                      fontSize: 11.5,
+                                      fontSize: 12.5,
                                       fontWeight: isSelected
-                                          ? FontWeight.w700
-                                          : FontWeight.w600,
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
                                       color: isSelected
                                           ? AppTheme.primaryColor
                                           : AppTheme.textColor,
@@ -723,59 +720,39 @@ class _HeroBannerSlide extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    const Color(0xFF311068).withValues(alpha: 0.92),
-                    const Color(0xFF5B21B6).withValues(alpha: 0.78),
-                    const Color(0xFF7C3AED).withValues(alpha: 0.55),
+                    Colors.black.withValues(alpha: 0.55),
+                    Colors.black.withValues(alpha: 0.15),
+                    Colors.transparent,
                   ],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    subtitle,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Material(
-                    color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 26),
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(99),
+                  child: InkWell(
+                    onTap: onTap,
                     borderRadius: BorderRadius.circular(99),
-                    child: InkWell(
-                      onTap: onTap,
-                      borderRadius: BorderRadius.circular(99),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              ctaLabel,
-                              style: GoogleFonts.poppins(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textColor,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            ctaLabel,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textColor,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -789,9 +766,8 @@ class _HeroBannerSlide extends StatelessWidget {
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
           ],
         ),
       ),

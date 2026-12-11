@@ -59,6 +59,8 @@ const bookingSchema = new mongoose.Schema(
       latitude: { type: Number, default: null },
       longitude: { type: Number, default: null }
     },
+    fullAddress: { type: String, default: "" },
+    alternatePhone: { type: String, default: "" },
     // Rating system
     rating: {
       score: { type: Number, min: 1, max: 5, default: null }, // 1-5 stars

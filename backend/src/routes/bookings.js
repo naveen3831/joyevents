@@ -143,6 +143,8 @@ router.post("/", verifyToken, async (req, res) => {
       paymentMethod,
       paymentDetails,
       customerLocation,
+      fullAddress,
+      alternatePhone,
       promoCode,
       originalPrice,
       discount,
@@ -446,6 +448,15 @@ router.post("/", verifyToken, async (req, res) => {
       }
     }
 
+    if (useWallet && walletAmountPaid > 0) {
+      const customerCheck = await User.findById(req.user._id);
+      if (!customerCheck || (customerCheck.walletBalance || 0) < walletAmountPaid) {
+        return res.status(400).json({
+          message: "Insufficient wallet balance. Please add funds to your wallet.",
+        });
+      }
+    }
+
     const booking = await Booking.create({
       customer: req.user._id,
       event: eventId || null,
@@ -469,7 +480,12 @@ router.post("/", verifyToken, async (req, res) => {
       cardLast4: cardLast4,
       cardholderName: cardholderName,
       walletAmountPaid: useWallet ? walletAmountPaid : 0,
-      customerLocation: customerLocation || null,
+      customerLocation:
+        typeof customerLocation === "string"
+          ? { address: customerLocation, latitude: null, longitude: null }
+          : customerLocation || null,
+      fullAddress: fullAddress || "",
+      alternatePhone: alternatePhone || "",
       // Promo code data
       promoCode: Object.keys(validatedPromoData).length > 0 ? validatedPromoData : {},
       referral: referralData,

@@ -9,7 +9,6 @@ import '../../models/event_model.dart';
 import '../../services/cart_service.dart';
 import '../../services/event_service.dart';
 import '../../services/merchant_service.dart';
-import '../../utils/category_image_mapper.dart';
 import '../../widgets/app_network_image.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
@@ -429,18 +428,17 @@ class _BrowseEventsScreenState extends State<BrowseEventsScreen> {
                 const SizedBox(height: 12),
 
                 SizedBox(
-                  height: 86,
+                  height: 36,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     itemCount: _categoriesList.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (context, index) {
                       final cat = _categoriesList[index]['name'] as String;
                       final isAll = cat.toLowerCase() == 'all';
                       final isSelected =
                           _selectedCategory.toLowerCase() == cat.toLowerCase();
-                      final icon = CategoryImageMapper.getCategoryIcon(cat);
 
                       return GestureDetector(
                         onTap: () {
@@ -453,51 +451,41 @@ class _BrowseEventsScreenState extends State<BrowseEventsScreen> {
                         },
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
-                          width: 78,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 10,
+                            horizontal: 14,
+                            vertical: 7,
                           ),
                           decoration: BoxDecoration(
-                            color: isSelected
-                                ? const Color(0xFFEDE9FE)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isSelected
-                                  ? AppTheme.primaryColor.withValues(alpha: 0.35)
-                                  : const Color(0xFFE2E8F0)
-                                      .withValues(alpha: 0.8),
-                            ),
+                            gradient: isSelected
+                                ? const LinearGradient(
+                                    colors: [
+                                      AppTheme.primaryColor,
+                                      Color(0xFFEC4899),
+                                    ],
+                                  )
+                                : null,
+                            color: isSelected ? null : Colors.white,
+                            borderRadius: BorderRadius.circular(99),
+                            border: isSelected
+                                ? null
+                                : Border.all(
+                                    color: const Color(0xFFE2E8F0),
+                                    width: 1,
+                                  ),
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                icon,
-                                size: 24,
+                          child: Center(
+                            child: Text(
+                              isAll ? 'All' : cat,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
                                 color: isSelected
-                                    ? AppTheme.primaryColor
+                                    ? Colors.white
                                     : AppTheme.textColor,
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                isAll ? 'All Events' : cat,
-                                maxLines: 2,
-                                textAlign: TextAlign.center,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  height: 1.15,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? AppTheme.primaryColor
-                                      : AppTheme.textColor,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       );
@@ -545,24 +533,22 @@ class _BrowseEventsScreenState extends State<BrowseEventsScreen> {
                                       child: const Text('Clear Filters'),
                                     ),
                                   )
-                                : GridView.builder(
+                                : ListView.separated(
                                     padding: const EdgeInsets.fromLTRB(
                                         20, 2, 20, 24),
-                                    gridDelegate:
-                                        const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
-                                      crossAxisSpacing: 12,
-                                      mainAxisSpacing: 14,
-                                      mainAxisExtent: 282,
-                                    ),
                                     itemCount: _filteredEvents.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(height: 16),
                                     itemBuilder: (context, index) {
                                       final event = _filteredEvents[index];
-                                      return _BrowseEventGridCard(
-                                        event: event,
-                                        onTap: () => context.push(
-                                          '/customer/event-details/${event.id}',
-                                          extra: event,
+                                      return SizedBox(
+                                        height: 290,
+                                        child: _BrowseEventGridCard(
+                                          event: event,
+                                          onTap: () => context.push(
+                                            '/customer/event-details/${event.id}',
+                                            extra: event,
+                                          ),
                                         ),
                                       );
                                     },

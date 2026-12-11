@@ -85,11 +85,16 @@ export default function MerchantBookingDetail() {
   const [processingCancel, setProcessingCancel] = useState(false);
 
   const loadBooking = async () => {
-    if (!token || !id) return;
+    if (!token || !id) {
+      setLoading(false);
+      return;
+    }
     try {
       const res = await apiGetBooking(id, token);
-      if (res.booking) {
-        setBooking(res.booking);
+      const data = res?.booking || res?.data || (res?._id ? res : null);
+      if (data) {
+        setBooking(data);
+        setError(null);
       } else {
         setError("Booking not found");
       }

@@ -37,6 +37,8 @@ class BookingDetailsScreen extends StatefulWidget {
 
 class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   late BookingModel _booking;
+  bool _hasBooking = false;
+  bool _isLoading = false;
   final BookingService _bookingService = BookingService();
   final MessageService _messageService = MessageService();
 
@@ -49,6 +51,31 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     super.initState();
     if (widget.booking is BookingModel) {
       _booking = widget.booking as BookingModel;
+      _hasBooking = true;
+    } else if (widget.booking is Map<String, dynamic>) {
+      _booking = BookingModel.fromJson(widget.booking as Map<String, dynamic>);
+      _hasBooking = true;
+    } else if (widget.booking is String && (widget.booking as String).isNotEmpty) {
+      _fetchBookingById(widget.booking as String);
+    }
+  }
+
+  Future<void> _fetchBookingById(String bookingId) async {
+    setState(() => _isLoading = true);
+    try {
+      final list = await _bookingService.getMyBookings();
+      final match = list.where((b) => b.id == bookingId).firstOrNull;
+      if (mounted && match != null) {
+        setState(() {
+          _booking = match;
+          _hasBooking = true;
+          _isLoading = false;
+        });
+        return;
+      }
+    } catch (_) {}
+    if (mounted) {
+      setState(() => _isLoading = false);
     }
   }
 
@@ -319,8 +346,172 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     }
   }
 
+  Future<void> _showPayNowSheet() async {
+    String selectedMethod = 'wallet';
+    bool isPaying = false;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Complete Payment',
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Amount to pay: ₹${_booking.price.toStringAsFixed(0)}',
+                style: GoogleFonts.poppins(
+                  fontSize: 13.5,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+              const SizedBox(height: 16),
+              for (final opt in [
+                ('wallet', 'Wallet Balance', Icons.account_balance_wallet_outlined),
+                ('upi', 'UPI Payment', Icons.mobile_friendly_rounded),
+                ('card', 'Credit / Debit Card', Icons.credit_card_rounded),
+              ])
+                RadioListTile<String>(
+                  value: opt.$1,
+                  groupValue: selectedMethod,
+                  onChanged: isPaying
+                      ? null
+                      : (v) => setSheetState(() => selectedMethod = v!),
+                  title: Text(opt.$2, style: GoogleFonts.poppins(fontSize: 14)),
+                  secondary: Icon(opt.$3, color: AppTheme.primaryColor),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              const SizedBox(height: 10),
+              if (selectedMethod == 'wallet' &&
+                  (AuthService().currentUser?.walletBalance ?? 0) <
+                      _booking.price)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.errorColor.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppTheme.errorColor.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    'Insufficient wallet balance (₹${(AuthService().currentUser?.walletBalance ?? 0).toStringAsFixed(0)}). Please add funds or select UPI / Card.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: AppTheme.errorColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: (isPaying ||
+                          (selectedMethod == 'wallet' &&
+                              (AuthService().currentUser?.walletBalance ?? 0) <
+                                  _booking.price))
+                      ? null
+                      : () async {
+                          setSheetState(() => isPaying = true);
+                          try {
+                            final updated = await _bookingService.payForBooking(
+                              _booking.id,
+                              selectedMethod,
+                            );
+                            if (mounted) {
+                              setState(() => _booking = updated);
+                              Navigator.pop(ctx);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Payment successful!'),
+                                  backgroundColor: AppTheme.successColor,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            setSheetState(() => isPaying = false);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Payment failed: $e'),
+                                  backgroundColor: AppTheme.errorColor,
+                                ),
+                              );
+                            }
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    isPaying
+                        ? 'Processing...'
+                        : 'Pay ₹${_booking.price.toStringAsFixed(0)}',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        appBar: CustomerAppBar(title: 'Booking Details'),
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (!_hasBooking) {
+      return Scaffold(
+        appBar: const CustomerAppBar(title: 'Booking Details'),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.receipt_long_rounded, size: 56, color: Colors.grey),
+              const SizedBox(height: 12),
+              Text(
+                'Booking details unavailable',
+                style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: const Text('Go Back'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final statusBg = _getStatusBgColor(_booking.status);
     final statusFg = _getStatusFgColor(_booking.status);
     final statusLabel = _formatStatusLabel(_booking.status);
@@ -501,7 +692,16 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  _booking.customerLocation!,
+                                  _booking.customerLocation!.startsWith('{address:')
+                                      ? _booking.customerLocation!
+                                          .replaceFirst('{address:', '')
+                                          .split(', lat:')
+                                          .first
+                                          .split(', lng:')
+                                          .first
+                                          .replaceAll('}', '')
+                                          .trim()
+                                      : _booking.customerLocation!,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.poppins(
@@ -768,7 +968,9 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Total Paid',
+                        _booking.paymentStatus.toLowerCase() == 'paid'
+                            ? 'Total Paid'
+                            : 'Total Amount',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -792,6 +994,37 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
             const SizedBox(height: 28),
 
             // ── 4. ACTION BUTTONS ────────────────────────────────────
+            if (_booking.paymentStatus.toLowerCase() != 'paid' &&
+                _booking.price > 0 &&
+                const {
+                  'approved',
+                  'confirmed',
+                  'awaiting_payment',
+                  'awaiting_final_payment',
+                  'assigned',
+                }.contains(_booking.status.toLowerCase())) ...[
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: _showPayNowSheet,
+                  icon: const Icon(Icons.payment_rounded, size: 18),
+                  label: Text(
+                    'Pay Now • ₹${_booking.price.toStringAsFixed(0)}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Row(
               children: [
                 Expanded(

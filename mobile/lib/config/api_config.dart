@@ -75,7 +75,7 @@ class ApiConfig {
     if (_overrideBaseUrl.isNotEmpty) {
       return _overrideBaseUrl;
     }
-    return emulatorBaseUrl;
+    return adbUsbBaseUrl;
   }
 
   static set baseUrl(String value) {

@@ -265,7 +265,8 @@ class AppRoutes {
           path: '/customer/booking-details/:id',
           builder: (context, state) {
             final extra = state.extra;
-            return BookingDetailsScreen(booking: extra);
+            final id = state.pathParameters['id'];
+            return BookingDetailsScreen(booking: extra ?? id);
           },
         ),
         GoRoute(

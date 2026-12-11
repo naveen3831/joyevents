@@ -27,10 +27,19 @@ const STATUS_BADGE = {
   confirmed: "bg-green-500/15 text-green-400 border border-green-500/30",
   completed: "bg-purple-500/15 text-purple-400 border border-purple-500/30",
   cancelled: "bg-red-500/15 text-red-400 border border-red-500/30",
-  cancellation_requested: "bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold animate-pulse",
-  cancellation_fee_proposed: "bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 font-bold animate-pulse",
+  awaiting_payment: "bg-amber-500/15 text-amber-500 border border-amber-500/30",
+  awaiting_final_payment: "bg-amber-500/15 text-amber-500 border border-amber-500/30",
+  cancellation_requested: "bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold",
+  cancellation_fee_proposed: "bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 font-bold",
   refund_pending: "bg-purple-500/15 text-purple-400 border border-purple-500/30 font-bold",
   refunded: "bg-red-500/15 text-red-400 border border-red-500/30 font-bold",
+};
+
+const formatBookingStatus = (status) => {
+  if (!status) return "Pending";
+  return status
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
 const UserDashboard = () => {
@@ -332,7 +341,8 @@ const UserDashboard = () => {
                     {user?.name || 'Customer'} 👋
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-2 sm:mt-1.5 font-medium">{t("track_bookings")}</p>
+                <p className="text-xs text-muted-foreground mt-1.5 font-medium sm:hidden">Discover amazing events and trusted services near you.</p>
+                <p className="hidden sm:block text-sm text-muted-foreground mt-1.5 font-medium">{t("track_bookings")}</p>
               </div>
 
               {/* Desktop Only: Header Action Icons */}
@@ -467,6 +477,205 @@ const UserDashboard = () => {
             </motion.div>
           )}
 
+          {/* Mobile App-Style Home View (sm:hidden) */}
+          {!showSearchResults && (
+            <div className="sm:hidden space-y-5 pb-16">
+              {/* Hero Banner Carousel */}
+              {liveEvents.length > 0 && (
+                <div className="relative w-full h-44 rounded-2xl overflow-hidden border border-border/60 shadow-sm">
+                  {(() => {
+                    const bannerEvents = liveEvents.slice(0, 4);
+                    const ev = bannerEvents[currentSlide % bannerEvents.length] || bannerEvents[0];
+                    const img = ev?.image;
+                    return (
+                      <div
+                        onClick={() => navigate(`/customer-dashboard/events/${ev._id}`)}
+                        className="relative w-full h-full cursor-pointer"
+                      >
+                        {img ? (
+                          <img
+                            src={img.startsWith("http") ? img : `${API_URL}${img}`}
+                            alt={ev.title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-primary" />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
+                        <div className="absolute inset-0 p-4 flex flex-col justify-between text-white">
+                          <span className="self-start px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/20 backdrop-blur-md border border-white/20">
+                            {ev.category || "Featured"}
+                          </span>
+                          <div>
+                            <h3 className="font-display text-lg font-bold leading-snug line-clamp-1">{ev.title}</h3>
+                            <div className="flex items-center gap-3 text-[11px] text-white/85 mt-1">
+                              {ev.date && (
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="h-3 w-3 text-primary" />
+                                  {new Date(ev.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                                </span>
+                              )}
+                              {ev.location && (
+                                <span className="flex items-center gap-1 truncate max-w-[170px]">
+                                  <MapPin className="h-3 w-3 text-rose-400 shrink-0" />
+                                  <span className="truncate">{ev.location}</span>
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* Categories Strip */}
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <h3 className="font-display text-sm font-bold text-foreground">Categories</h3>
+                </div>
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                  <button
+                    onClick={() => {
+                      setSelectedEventCategory(null);
+                      setSelectedServiceCategory(null);
+                    }}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                      !selectedEventCategory && !selectedServiceCategory
+                        ? "bg-gradient-primary text-white shadow-xs"
+                        : "bg-card border border-border text-muted-foreground"
+                    }`}
+                  >
+                    All
+                  </button>
+                  {Array.from(new Set([...eventCategories, ...serviceCategories].map((c) => c.name || c).filter(Boolean))).slice(0, 8).map((catName) => {
+                    const active = selectedEventCategory === catName || selectedServiceCategory === catName;
+                    return (
+                      <button
+                        key={catName}
+                        onClick={() => {
+                          setSelectedEventCategory(active ? null : catName);
+                          setSelectedServiceCategory(active ? null : catName);
+                        }}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                          active
+                            ? "bg-gradient-primary text-white shadow-xs"
+                            : "bg-card border border-border text-muted-foreground"
+                        }`}
+                      >
+                        {catName}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Upcoming Events */}
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <h3 className="font-display text-sm font-bold text-foreground">Upcoming Events</h3>
+                  <Link to="/customer-dashboard/browse-events" className="text-xs font-semibold text-primary flex items-center gap-0.5">
+                    See All <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+                {liveLoading ? (
+                  <div className="flex items-center justify-center py-6 text-muted-foreground text-xs gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Loading events...
+                  </div>
+                ) : displayedEvents.length === 0 ? (
+                  <div className="rounded-xl border border-border bg-card p-4 text-center text-xs text-muted-foreground">
+                    No events available.
+                  </div>
+                ) : (
+                  <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
+                    {displayedEvents.slice(0, 6).map((ev) => (
+                      <div
+                        key={ev._id}
+                        onClick={() => navigate(`/customer-dashboard/events/${ev._id}`)}
+                        className="w-56 shrink-0 rounded-2xl border border-border bg-card overflow-hidden shadow-xs cursor-pointer"
+                      >
+                        <div className="relative h-28 bg-secondary">
+                          {ev.image ? (
+                            <img
+                              src={ev.image.startsWith("http") ? ev.image : `${API_URL}${ev.image}`}
+                              alt={ev.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
+                              <CalendarDays className="h-8 w-8" />
+                            </div>
+                          )}
+                          <span className="absolute bottom-2 left-2 rounded-full bg-black/65 backdrop-blur-sm px-2 py-0.5 text-[10px] font-bold text-white">
+                            {ev.price > 0 ? formatCurrency(ev.price) : "Free"}
+                          </span>
+                        </div>
+                        <div className="p-2.5">
+                          <h4 className="font-semibold text-xs text-foreground truncate">{ev.title}</h4>
+                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                            {ev.date ? new Date(ev.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Upcoming"} • {ev.location || "TBA"}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Popular Services */}
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <h3 className="font-display text-sm font-bold text-foreground">Popular Services</h3>
+                  <Link to="/customer-dashboard/browse-services" className="text-xs font-semibold text-primary flex items-center gap-0.5">
+                    See All <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+                {servicesLoading ? (
+                  <div className="flex items-center justify-center py-6 text-muted-foreground text-xs gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Loading services...
+                  </div>
+                ) : displayedServices.length === 0 ? (
+                  <div className="rounded-xl border border-border bg-card p-4 text-center text-xs text-muted-foreground">
+                    No services available.
+                  </div>
+                ) : (
+                  <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
+                    {displayedServices.slice(0, 6).map((svc) => (
+                      <div
+                        key={svc._id}
+                        onClick={() => navigate(`/customer-dashboard/services/${svc._id}`)}
+                        className="w-52 shrink-0 rounded-2xl border border-border bg-card overflow-hidden shadow-xs cursor-pointer"
+                      >
+                        <div className="relative h-28 bg-secondary">
+                          {svc.image ? (
+                            <img
+                              src={svc.image.startsWith("http") ? svc.image : `${API_URL}${svc.image}`}
+                              alt={svc.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
+                              <Briefcase className="h-8 w-8" />
+                            </div>
+                          )}
+                          <span className="absolute bottom-2 left-2 rounded-full bg-gradient-primary px-2 py-0.5 text-[10px] font-bold text-white">
+                            From {formatCurrency(svc.price)}
+                          </span>
+                        </div>
+                        <div className="p-2.5">
+                          <h4 className="font-semibold text-xs text-foreground truncate">{svc.name}</h4>
+                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">{svc.category || "Service"}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="hidden sm:block">
           {/* Recent Bookings Hero Carousel */}
           {bookings.length > 0 && (
             <motion.div
@@ -476,7 +685,7 @@ const UserDashboard = () => {
               onMouseEnter={() => setIsCarouselHovered(true)}
               onMouseLeave={() => setIsCarouselHovered(false)}
             >
-              <div className="relative h-72 sm:h-84 lg:h-96 w-full overflow-hidden">
+              <div className="relative h-64 sm:h-72 lg:h-80 w-full overflow-hidden">
                 <AnimatePresence mode="wait">
                   {bookings[currentSlide] && (() => {
                     const b = bookings[currentSlide];
@@ -511,41 +720,41 @@ const UserDashboard = () => {
                         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-black/30" />
 
                         {/* Slide Content Overlay */}
-                        <div className="absolute inset-0 p-6 sm:p-8 lg:p-10 flex flex-col justify-between z-10 text-white">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-gradient-primary text-white shadow-glow">
-                              <Clock className="h-3.5 w-3.5" /> Recent Booking
+                        <div className="absolute inset-0 p-5 sm:p-8 pb-12 sm:pb-12 flex flex-col justify-between z-10 text-white">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-gradient-primary text-white shadow-sm">
+                              <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> Recent Booking
                             </span>
-                            <span className={`px-3 py-1 rounded-full text-xs font-bold capitalize border backdrop-blur-md ${STATUS_BADGE[b.status] || "bg-white/20 text-white border-white/20"}`}>
-                              {b.status}
+                            <span className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold border backdrop-blur-md ${STATUS_BADGE[b.status] || "bg-white/20 text-white border-white/20"}`}>
+                              {formatBookingStatus(b.status)}
                             </span>
                           </div>
 
-                          <div className="space-y-2.5 sm:space-y-3 max-w-2xl">
-                            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight drop-shadow-md line-clamp-2">
+                          <div className="space-y-2 sm:space-y-2.5 max-w-2xl">
+                            <h2 className="font-display text-xl sm:text-3xl font-bold text-white leading-tight drop-shadow-sm line-clamp-1">
                               {title}
                             </h2>
-                            <div className="flex items-center gap-3 text-xs sm:text-sm text-white/90 flex-wrap font-medium">
+                            <div className="flex items-center gap-2 text-xs text-white/90 flex-wrap font-medium">
                               {dateStr && (
-                                <span className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-lg backdrop-blur-sm">
-                                  <Calendar className="h-4 w-4 text-primary" />
+                                <span className="flex items-center gap-1.5 bg-black/45 px-2.5 py-1 rounded-lg backdrop-blur-sm">
+                                  <Calendar className="h-3.5 w-3.5 text-primary" />
                                   {dateStr}
                                 </span>
                               )}
                               {loc && (
-                                <span className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-lg backdrop-blur-sm">
-                                  <MapPin className="h-4 w-4 text-rose-400" />
-                                  {loc}
+                                <span className="flex items-center gap-1.5 bg-black/45 px-2.5 py-1 rounded-lg backdrop-blur-sm max-w-[200px] sm:max-w-xs">
+                                  <MapPin className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                                  <span className="truncate">{loc}</span>
                                 </span>
                               )}
                               {b.price > 0 && (
-                                <span className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-lg backdrop-blur-sm text-emerald-400 font-bold">
+                                <span className="flex items-center gap-1 bg-black/45 px-2.5 py-1 rounded-lg backdrop-blur-sm text-emerald-400 font-bold">
                                   {formatCurrency(b.price)}
                                 </span>
                               )}
                             </div>
 
-                            <div className="pt-2 flex items-center gap-2.5 flex-wrap">
+                            <div className="pt-1 flex items-center gap-2 flex-wrap">
                               {(() => {
                                 const isPayable = (
                                   ["awaiting_payment", "approved", "assigned", "awaiting_final_payment"].includes(b.status) ||
@@ -557,17 +766,17 @@ const UserDashboard = () => {
                                 return isPayable ? (
                                   <Button
                                     onClick={() => goToCheckoutPage(b)}
-                                    className="bg-gradient-primary text-white font-bold h-11 sm:h-12 px-6 rounded-2xl shadow-glow hover:scale-105 transition-all flex items-center gap-2 text-xs sm:text-sm animate-pulse cursor-pointer"
+                                    className="bg-gradient-primary text-white font-semibold h-9 sm:h-10 px-4 sm:px-5 rounded-xl shadow-sm hover:opacity-95 transition-all flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer"
                                   >
-                                    <CreditCard className="h-4 w-4" /> Pay Requested Amount <ArrowRight className="h-4 w-4" />
+                                    <CreditCard className="h-3.5 w-3.5" /> Pay Now <ArrowRight className="h-3.5 w-3.5" />
                                   </Button>
                                 ) : null;
                               })()}
                               <Button
                                 onClick={() => navigate(`/my-requests`)}
-                                className="bg-white/10 hover:bg-white/20 text-white font-bold h-11 sm:h-12 px-6 rounded-2xl backdrop-blur-md transition-all flex items-center gap-2 text-xs sm:text-sm cursor-pointer"
+                                className="bg-white/15 hover:bg-white/25 text-white font-semibold h-9 sm:h-10 px-4 sm:px-5 rounded-xl backdrop-blur-md transition-all flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer"
                               >
-                                <FileText className="h-4 w-4" /> View My Bookings <ArrowRight className="h-4 w-4" />
+                                <FileText className="h-3.5 w-3.5" /> View Bookings
                               </Button>
                             </div>
                           </div>
@@ -612,6 +821,7 @@ const UserDashboard = () => {
               </div>
             </motion.div>
           )}
+          </div>
 
           {/* Overview Dashboard Stats */}
           <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mt-6 sm:mt-8">
@@ -661,21 +871,23 @@ const UserDashboard = () => {
 
               <div className="divide-y divide-border">
                 {bookings.slice(0, 3).map((b) => (
-                  <div key={b._id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between flex-wrap gap-2 text-xs">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold shrink-0">
-                        🎫
+                  <div key={b._id} className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0">
+                        <Ticket className="h-4 w-4" />
                       </div>
-                      <div>
-                        <p className="font-bold text-sm text-foreground">{b.event?.title || b.serviceName}</p>
-                        <p className="text-muted-foreground text-[11px]">📅 {new Date(b.datetime).toLocaleDateString()} | 📍 {b.event?.location || b.customerLocation?.address || "—"}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-sm text-foreground truncate">{b.event?.title || b.serviceName}</p>
+                        <p className="text-muted-foreground text-[11px] truncate">
+                          {new Date(b.datetime).toLocaleDateString()} • {b.event?.location || b.customerLocation?.address || "—"}
+                        </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5 ml-auto sm:ml-0">
+                    <div className="flex items-center gap-2 sm:gap-2.5 justify-between sm:justify-end pl-12 sm:pl-0 shrink-0">
                       <span className="font-bold text-sm text-primary">{formatCurrency(b.price)}</span>
-                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold capitalize ${STATUS_BADGE[b.status] || "bg-secondary text-muted-foreground"}`}>
-                        {b.status}
+                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${STATUS_BADGE[b.status] || "bg-secondary text-muted-foreground"}`}>
+                        {formatBookingStatus(b.status)}
                       </span>
                       {(() => {
                         const isPayable = (
@@ -688,7 +900,7 @@ const UserDashboard = () => {
                         return isPayable ? (
                           <Button
                             size="sm"
-                            className="h-7 px-2.5 text-[11px] font-bold rounded-xl bg-gradient-primary text-white hover:opacity-90 gap-1 flex items-center justify-center shadow-xs animate-pulse cursor-pointer"
+                            className="h-7 px-3 text-[11px] font-semibold rounded-lg bg-gradient-primary text-white hover:opacity-90 gap-1 flex items-center justify-center shadow-xs cursor-pointer"
                             onClick={() => goToCheckoutPage(b)}
                           >
                             <CreditCard className="h-3 w-3 shrink-0" /> Pay Now

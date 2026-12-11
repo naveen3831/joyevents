@@ -391,23 +391,6 @@ const CustomerBrowseEvents = () => {
               </div>
             </div>
 
-            {/* Mobile 2-Category Switcher: Services | Events */}
-            <div className="md:hidden grid grid-cols-2 gap-1.5 p-1 mb-4 rounded-xl bg-secondary/70 border border-border/60">
-              <button
-                type="button"
-                onClick={() => navigate("/customer-dashboard/browse-services")}
-                className="h-9 rounded-lg text-muted-foreground hover:text-foreground font-medium text-xs transition-all"
-              >
-                Services
-              </button>
-              <button
-                type="button"
-                className="h-9 rounded-lg bg-background text-foreground font-semibold text-xs shadow-xs transition-all"
-              >
-                Events
-              </button>
-            </div>
-
             {/* Search + Filters Button */}
             <div className="mb-4 flex items-center gap-2.5 max-w-3xl">
               <div className="relative flex-1">
