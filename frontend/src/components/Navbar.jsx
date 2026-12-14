@@ -160,17 +160,17 @@ const Navbar = ({ hideDashboardLinks = false }) => {
 
   const logoElement = hideDashboardLinks ? (
     <div className="flex items-center gap-2.5 cursor-default shrink-0">
-      <Logo className="h-8 w-8 sm:h-9 sm:w-9 lg:h-9 lg:w-9 shrink-0" />
+      <Logo className="h-10 w-10 sm:h-11 sm:w-11 lg:h-11 lg:w-11 shrink-0" />
       <span className="font-display text-lg sm:text-xl lg:text-2xl font-black tracking-tight text-foreground">{platformName}</span>
     </div>
   ) : isCustomer ? (
     <Link to="/customer-dashboard" className="flex items-center gap-2.5 group">
-      <Logo className="h-8 w-8 sm:h-9 sm:w-9 lg:h-9 lg:w-9 shrink-0 transition-transform duration-300 group-hover:scale-105" />
+      <Logo className="h-10 w-10 sm:h-11 sm:w-11 lg:h-11 lg:w-11 shrink-0 transition-transform duration-300 group-hover:scale-105" />
       <span className="font-display text-lg sm:text-xl lg:text-2xl font-black tracking-tight text-foreground group-hover:text-primary transition-colors">{platformName}</span>
     </Link>
   ) : (
     <Link to="/" className="flex items-center gap-2.5 group">
-      <Logo className="h-8 w-8 sm:h-9 sm:w-9 lg:h-9 lg:w-9 shrink-0 transition-transform duration-300 group-hover:scale-105" />
+      <Logo className="h-10 w-10 sm:h-11 sm:w-11 lg:h-11 lg:w-11 shrink-0 transition-transform duration-300 group-hover:scale-105" />
       <span className="font-display text-lg sm:text-xl lg:text-2xl font-black tracking-tight text-foreground group-hover:text-primary transition-colors">{platformName}</span>
     </Link>
   );
