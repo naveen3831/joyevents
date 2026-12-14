@@ -29,6 +29,7 @@ class ApiService {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          options.baseUrl = ApiConfig.baseUrl;
           // Ensure ApiConfig is initialized from storage & sync baseUrl
           await ApiConfig.init();
           options.baseUrl = ApiConfig.baseUrl;

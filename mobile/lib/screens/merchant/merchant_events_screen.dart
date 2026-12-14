@@ -942,11 +942,59 @@ class _EventCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildStatusPill(isLive, computedStatus),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildStatusPill(isLive, computedStatus),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                onPressed: onEdit,
+                                icon: const Icon(
+                                  Icons.edit_outlined,
+                                  size: 18,
+                                  color: AppTheme.subtitleColor,
+                                ),
+                                padding: const EdgeInsets.all(4),
+                                constraints: const BoxConstraints(),
+                                tooltip: 'Edit',
+                              ),
+                              const SizedBox(width: 4),
+                              IconButton(
+                                onPressed: () => context.push(
+                                  '/merchant/event-details/${event['_id'] ?? event['id']}',
+                                  extra: event,
+                                ),
+                                icon: const Icon(
+                                  Icons.visibility_outlined,
+                                  size: 18,
+                                  color: AppTheme.subtitleColor,
+                                ),
+                                padding: const EdgeInsets.all(4),
+                                constraints: const BoxConstraints(),
+                                tooltip: 'View',
+                              ),
+                              const SizedBox(width: 4),
+                              IconButton(
+                                onPressed: onDelete,
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 18,
+                                  color: AppTheme.errorColor,
+                                ),
+                                padding: const EdgeInsets.all(4),
+                                constraints: const BoxConstraints(),
+                                tooltip: 'Delete',
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
                           fontSize: 14,
@@ -980,7 +1028,10 @@ class _EventCard extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 6),
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             price > 0 ? formatINR(price) : 'Free',
@@ -990,7 +1041,6 @@ class _EventCard extends StatelessWidget {
                               color: AppTheme.primaryColor,
                             ),
                           ),
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 7,
@@ -1027,86 +1077,6 @@ class _EventCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-
-                // Right 3-Dot Action Menu
-                PopupMenuButton<String>(
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(
-                    Icons.more_vert_rounded,
-                    size: 20,
-                    color: AppTheme.subtitleColor,
-                  ),
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  onSelected: (value) {
-                    if (value == 'edit') {
-                      onEdit();
-                    } else if (value == 'duplicate') {
-                      onDuplicate();
-                    } else if (value == 'delete') {
-                      onDelete();
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'edit',
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.edit_outlined,
-                            size: 18,
-                            color: AppTheme.textColor,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Edit',
-                            style: GoogleFonts.poppins(fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'duplicate',
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.copy_outlined,
-                            size: 18,
-                            color: AppTheme.textColor,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Duplicate',
-                            style: GoogleFonts.poppins(fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.delete_outline_rounded,
-                            size: 18,
-                            color: AppTheme.errorColor,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Delete',
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              color: AppTheme.errorColor,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),

@@ -119,7 +119,7 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
                       ),
                     ),
                     _CircleActionButton(
-                      icon: Icons.notifications_none_rounded,
+                      icon: Icons.notifications_active_rounded,
                       onPressed: () => context.push('/merchant/notifications'),
                     ),
                   ],
@@ -323,42 +323,42 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
               const SizedBox(height: 6),
 
               _CleanMenuTile(
-                icon: Icons.person_outline_rounded,
+                icon: Icons.manage_accounts_rounded,
                 title: 'Edit Profile',
                 onTap: () => context.push('/customer/edit-profile'),
               ),
               _CleanMenuTile(
-                icon: Icons.confirmation_number_outlined,
+                icon: Icons.local_activity_rounded,
                 title: 'Upgrade Listing Slots',
                 onTap: () => context.push('/merchant/upgrade-slots'),
               ),
               _CleanMenuTile(
-                icon: Icons.chat_bubble_outline_rounded,
+                icon: Icons.forum_rounded,
                 title: 'My Messages',
                 onTap: () => context.push('/merchant/messages'),
               ),
               _CleanMenuTile(
-                icon: Icons.notifications_none_rounded,
+                icon: Icons.notifications_active_rounded,
                 title: 'Notifications',
                 onTap: () => context.push('/merchant/notifications'),
               ),
               _CleanMenuTile(
-                icon: Icons.lock_outline_rounded,
+                icon: Icons.key_rounded,
                 title: 'Change Password',
                 onTap: () => context.push('/customer/change-password'),
               ),
               _CleanMenuTile(
-                icon: Icons.gavel_rounded,
+                icon: Icons.description_rounded,
                 title: 'Terms & Conditions',
                 onTap: () => context.push('/terms'),
               ),
               _CleanMenuTile(
-                icon: Icons.shield_outlined,
+                icon: Icons.verified_user_rounded,
                 title: 'Privacy Policy',
                 onTap: () => context.push('/privacy'),
               ),
               _CleanMenuTile(
-                icon: Icons.delete_outline_rounded,
+                icon: Icons.person_remove_rounded,
                 title: 'Request Delete Account',
                 isDestructive: true,
                 showDivider: false,

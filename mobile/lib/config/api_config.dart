@@ -8,13 +8,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class ApiConfig {
   static const _storage = FlutterSecureStorage();
   static const bool isProduction =
-      bool.fromEnvironment('IS_PRODUCTION', defaultValue: false);
+      bool.fromEnvironment('IS_PRODUCTION', defaultValue: true);
 
   // Development Candidate Base URLs
   static const String adbUsbBaseUrl = 'http://127.0.0.1:5000/api';
   static const String localhostBaseUrl = 'http://localhost:5000/api';
   static const String emulatorBaseUrl = 'http://10.0.2.2:5000/api';
-  static const String lanBaseUrl = 'http://192.168.1.68:5000/api';
+  static const String lanBaseUrl = 'http://10.50.66.133:5000/api';
   static const String publicTunnelBaseUrl = 'https://cold-tools-think.loca.lt/api';
 
   // Production Live Base URL

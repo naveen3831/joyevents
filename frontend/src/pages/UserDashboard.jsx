@@ -600,6 +600,8 @@ const UserDashboard = () => {
                             <img
                               src={ev.image.startsWith("http") ? ev.image : `${API_URL}${ev.image}`}
                               alt={ev.title}
+                              loading="lazy"
+                              decoding="async"
                               className="w-full h-full object-cover"
                             />
                           ) : (
@@ -652,6 +654,8 @@ const UserDashboard = () => {
                             <img
                               src={svc.image.startsWith("http") ? svc.image : `${API_URL}${svc.image}`}
                               alt={svc.name}
+                              loading="lazy"
+                              decoding="async"
                               className="w-full h-full object-cover"
                             />
                           ) : (

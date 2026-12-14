@@ -907,7 +907,7 @@ class _ServiceCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         name,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
                           fontSize: 13.5,

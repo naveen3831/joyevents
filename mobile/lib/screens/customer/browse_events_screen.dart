@@ -534,6 +534,10 @@ class _BrowseEventsScreenState extends State<BrowseEventsScreen> {
                                     ),
                                   )
                                 : ListView.separated(
+                                    physics: const BouncingScrollPhysics(
+                                      parent: AlwaysScrollableScrollPhysics(),
+                                    ),
+                                    cacheExtent: 600,
                                     padding: const EdgeInsets.fromLTRB(
                                         20, 2, 20, 24),
                                     itemCount: _filteredEvents.length,
