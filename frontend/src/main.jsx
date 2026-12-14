@@ -16,6 +16,17 @@ optimizeImages();
 class ErrorBoundary extends Component {
     state = { error: null };
     static getDerivedStateFromError(error) { return { error }; }
+    componentDidCatch(error) {
+        const msg = error?.message || "";
+        if (
+            (msg.includes("Failed to fetch dynamically imported module") ||
+                msg.includes("Importing a module script failed")) &&
+            !sessionStorage.getItem("chunk_reload")
+        ) {
+            sessionStorage.setItem("chunk_reload", "1");
+            window.location.reload();
+        }
+    }
     render() {
         if (this.state.error) {
             return (<div style={{ padding: "2rem", fontFamily: "monospace", color: "#f87171" }}>
