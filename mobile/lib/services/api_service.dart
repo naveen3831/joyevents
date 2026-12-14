@@ -64,6 +64,10 @@ class ApiService {
             }
           }
 
+          if (e.response?.statusCode == 401) {
+            await _storage.delete(key: 'jwt_token');
+          }
+
           // Auto-fallback: If connection error or timeout occurs in debug mode, probe alternate dev IPs
           if (!kReleaseMode &&
               e.requestOptions.extra['_retried'] != true &&
