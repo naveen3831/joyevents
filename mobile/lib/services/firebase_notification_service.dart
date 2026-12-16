@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
 import '../config/app_routes.dart';
 import 'api_service.dart';
@@ -165,10 +166,34 @@ class FirebaseNotificationService {
     }
   }
 
-  /// Displays a clean in-app banner for foreground notifications
-  void _showInAppForegroundNotification(RemoteMessage message) {
-    final title = message.notification?.title ?? message.data['title']?.toString() ?? 'JoyEvents Notification';
+  /// Displays a system-tray notification even when the app is in the foreground
+  Future<void> _showInAppForegroundNotification(RemoteMessage message) async {
+    final title = message.notification?.title ?? message.data['title']?.toString() ?? 'Eventoza Notification';
     final body = message.notification?.body ?? message.data['body']?.toString() ?? message.data['message']?.toString() ?? '';
+
+    try {
+      final plugin = FlutterLocalNotificationsPlugin();
+      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      await plugin.initialize(
+        const InitializationSettings(android: androidInit),
+      );
+      const androidDetails = AndroidNotificationDetails(
+        'eventoza_high_importance',
+        'Eventoza Notifications',
+        importance: Importance.max,
+        priority: Priority.high,
+        icon: '@mipmap/ic_launcher',
+      );
+      await plugin.show(
+        DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        title,
+        body,
+        const NotificationDetails(android: androidDetails),
+      );
+      return;
+    } catch (e) {
+      debugPrint('[LOCAL NOTIF ERROR] $e');
+    }
 
     final context = AppRoutes.rootNavigatorKey.currentContext;
     if (context == null || !context.mounted) return;

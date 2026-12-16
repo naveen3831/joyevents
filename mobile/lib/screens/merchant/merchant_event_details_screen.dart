@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../config/api_config.dart';
 import '../../config/app_theme.dart';
+import '../../services/api_service.dart';
 import '../../services/merchant_service.dart';
 import '../../utils/currency_formatter.dart';
 import '../../widgets/loading_view.dart';
@@ -213,20 +214,9 @@ class _MerchantEventDetailsScreenState
                             ),
                           ),
                           _HeaderActionCircle(
-                            icon: Icons.edit_outlined,
+                            icon: Icons.notifications_none_rounded,
                             color: AppTheme.textColor,
-                            onTap: () async {
-                              await context.push(
-                                '/merchant/edit-event/${widget.eventId}',
-                                extra: _event,
-                              );
-                            },
-                          ),
-                          const SizedBox(width: 8),
-                          _HeaderActionCircle(
-                            icon: Icons.delete_outline_rounded,
-                            color: AppTheme.errorColor,
-                            onTap: _deleteEvent,
+                            onTap: () => context.push('/merchant/notifications'),
                           ),
                         ],
                       ),
@@ -369,6 +359,101 @@ class _MerchantEventDetailsScreenState
                                         ),
                                 ],
                               ),
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            // Separate Active / Inactive Visibility Card
+                            StatefulBuilder(
+                              builder: (ctx, setLocalState) {
+                                final isActive = _event['isActive'] != false;
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: isActive
+                                              ? AppTheme.primaryColor
+                                                  .withValues(alpha: 0.12)
+                                              : const Color(0xFFF1F5F9),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Icon(
+                                          isActive
+                                              ? Icons.check_circle_outline_rounded
+                                              : Icons.visibility_off_outlined,
+                                          size: 20,
+                                          color: isActive
+                                              ? AppTheme.primaryColor
+                                              : AppTheme.subtitleColor,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              isActive
+                                                  ? 'Event is Active'
+                                                  : 'Event is Inactive',
+                                              style: GoogleFonts.poppins(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                                color: isActive
+                                                    ? AppTheme.primaryColor
+                                                    : AppTheme.subtitleColor,
+                                              ),
+                                            ),
+                                            Text(
+                                              isActive
+                                                  ? 'Shown to customers'
+                                                  : 'Hidden from customers',
+                                              style: GoogleFonts.poppins(
+                                                fontSize: 11.5,
+                                                color: AppTheme.subtitleColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Switch.adaptive(
+                                        value: isActive,
+                                        activeTrackColor: AppTheme.primaryColor,
+                                        onChanged: (val) async {
+                                          setLocalState(() {
+                                            _event['isActive'] = val;
+                                          });
+                                          try {
+                                            await ApiService().dio.put(
+                                              '/api/events/${_event['_id'] ?? _event['id']}',
+                                              data: {'isActive': val},
+                                            );
+                                          } catch (_) {
+                                            setLocalState(() {
+                                              _event['isActive'] = !val;
+                                            });
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
                             ),
 
                             const SizedBox(height: 16),

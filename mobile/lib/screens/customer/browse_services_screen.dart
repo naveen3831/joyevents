@@ -385,12 +385,6 @@ class _BrowseServicesScreenState extends State<BrowseServicesScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.auto_awesome_rounded,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 6),
                             Text(
                               'Custom Request',
                               style: GoogleFonts.poppins(

@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "408900535215",
-    "project_id": "joyevents-3b288",
-    "storage_bucket": "joyevents-3b288.firebasestorage.app"
+    "project_number": "165923322960",
+    "project_id": "joyevents-6c879",
+    "storage_bucket": "joyevents-6c879.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:408900535215:android:4eddcd5f947a81dbf3e55a",
+        "mobilesdk_app_id": "1:165923322960:android:226500caab0f71e11a2555",
         "android_client_info": {
           "package_name": "com.example.mobile"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyA_O0M2mgu8eQE0mi9RzXgFAWDKAsROzq4"
+          "current_key": "AIzaSyBLceVPWl-8Sw_qepvu9e-FSiwfGdHYOCY"
         }
       ],
       "services": {

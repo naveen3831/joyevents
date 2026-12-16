@@ -958,24 +958,14 @@ class _EventCard extends StatelessWidget {
                                 ),
                                 padding: const EdgeInsets.all(4),
                                 constraints: const BoxConstraints(),
+                                style: IconButton.styleFrom(
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  visualDensity: VisualDensity.compact,
+                                ),
                                 tooltip: 'Edit',
                               ),
-                              const SizedBox(width: 4),
-                              IconButton(
-                                onPressed: () => context.push(
-                                  '/merchant/event-details/${event['_id'] ?? event['id']}',
-                                  extra: event,
-                                ),
-                                icon: const Icon(
-                                  Icons.visibility_outlined,
-                                  size: 18,
-                                  color: AppTheme.subtitleColor,
-                                ),
-                                padding: const EdgeInsets.all(4),
-                                constraints: const BoxConstraints(),
-                                tooltip: 'View',
-                              ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: 2),
                               IconButton(
                                 onPressed: onDelete,
                                 icon: const Icon(
@@ -985,6 +975,11 @@ class _EventCard extends StatelessWidget {
                                 ),
                                 padding: const EdgeInsets.all(4),
                                 constraints: const BoxConstraints(),
+                                style: IconButton.styleFrom(
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  visualDensity: VisualDensity.compact,
+                                ),
                                 tooltip: 'Delete',
                               ),
                             ],

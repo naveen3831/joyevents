@@ -252,15 +252,9 @@ class _MerchantServiceDetailsScreenState
                       ),
                     ),
                     _HeaderActionCircle(
-                      icon: Icons.edit_outlined,
+                      icon: Icons.notifications_none_rounded,
                       color: AppTheme.textColor,
-                      onTap: _openEdit,
-                    ),
-                    const SizedBox(width: 8),
-                    _HeaderActionCircle(
-                      icon: Icons.delete_outline_rounded,
-                      color: AppTheme.errorColor,
-                      onTap: _deleteService,
+                      onTap: () => context.push('/merchant/notifications'),
                     ),
                   ],
                 ),

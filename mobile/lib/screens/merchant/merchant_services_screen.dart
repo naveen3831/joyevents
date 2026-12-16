@@ -961,11 +961,6 @@ class _ServiceCard extends StatelessWidget {
                       onTap: onEdit,
                     ),
                     _InlineActionIcon(
-                      icon: Icons.visibility_outlined,
-                      color: AppTheme.subtitleColor,
-                      onTap: onView,
-                    ),
-                    _InlineActionIcon(
                       icon: Icons.delete_outline_rounded,
                       color: AppTheme.errorColor,
                       onTap: onDelete,
