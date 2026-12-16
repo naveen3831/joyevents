@@ -27,7 +27,7 @@ android {
     defaultConfig {
         // NOTE: Before uploading to Google Play Console, update applicationId (and google-services.json)
         // from com.example.mobile to your unique reverse-domain ID (e.g. com.eventoza.app).
-        applicationId = "com.example.mobile"
+        applicationId = "com.speshway.eventoza"
         minSdk = flutter.minSdkVersion
         targetSdk = 35
         versionCode = flutter.versionCode
