@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../config/app_theme.dart';
 import 'custom_service_request_screen.dart';
+import '../../models/cart_model.dart';
 import '../../models/service_model.dart';
 import '../../services/cart_service.dart';
 import '../../services/merchant_service.dart';
@@ -723,28 +724,81 @@ class _BrowseServiceGridCard extends StatelessWidget {
                       SizedBox(
                         width: double.infinity,
                         height: 36,
-                        child: ElevatedButton.icon(
-                          onPressed: onTap,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryColor,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: EdgeInsets.zero,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(99),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: onTap,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.primaryColor,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: EdgeInsets.zero,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 14,
+                                ),
+                                label: Text(
+                                  'Book Now',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                          icon: const Icon(
-                            Icons.calendar_today_outlined,
-                            size: 14,
-                          ),
-                          label: Text(
-                            'Book Now',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              onPressed: () {
+                                CartService().addItem(
+                                  CartItem(
+                                    id: service.id,
+                                    type: 'service',
+                                    title: service.name,
+                                    price: service.price,
+                                    date: '',
+                                    time: '',
+                                    image: service.images.isNotEmpty
+                                        ? service.images.first
+                                        : '',
+                                  ),
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('${service.name} added to cart'),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppTheme.primaryColor,
+                                side: const BorderSide(
+                                  color: AppTheme.primaryColor,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.add_shopping_cart_rounded,
+                                size: 15,
+                              ),
+                              label: Text(
+                                'Cart',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ],

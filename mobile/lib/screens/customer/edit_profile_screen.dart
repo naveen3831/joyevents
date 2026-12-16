@@ -118,19 +118,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         title: _isEditing ? 'Edit Profile' : 'Profile Details',
         showBack: true,
         actions: [
-          if (!_isEditing)
-            TextButton.icon(
-              onPressed: () => setState(() => _isEditing = true),
-              icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.primaryColor),
-              label: const Text(
-                'Edit',
-                style: TextStyle(
-                  color: AppTheme.primaryColor,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            )
-          else
+          if (_isEditing)
             TextButton(
               onPressed: () {
                 final u = AuthService().currentUser;

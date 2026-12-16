@@ -241,11 +241,13 @@ class _OnboardingSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
           // Editorial Hero Showcase Card
           Container(
             width: double.infinity,
@@ -383,6 +385,7 @@ class _OnboardingSlide extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

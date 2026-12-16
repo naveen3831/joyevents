@@ -395,12 +395,51 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 ),
                                 subtitle: Padding(
                                   padding: const EdgeInsets.only(top: 3.0),
-                                  child: Text(
-                                    notif.message,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12.5,
-                                      color: AppTheme.subtitleColor,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        notif.message,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 12.5,
+                                          color: AppTheme.subtitleColor,
+                                        ),
+                                      ),
+                                      if (notif.createdAt != null) ...[
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          () {
+                                            final parsed = DateTime.tryParse(
+                                                notif.createdAt!);
+                                            if (parsed == null) {
+                                              return notif.createdAt!;
+                                            }
+                                            final dt = parsed.toLocal();
+                                            final h = dt.hour % 12 == 0
+                                                ? 12
+                                                : dt.hour % 12;
+                                            final m = dt.minute
+                                                .toString()
+                                                .padLeft(2, '0');
+                                            final ampm =
+                                                dt.hour >= 12 ? 'PM' : 'AM';
+                                            const months = [
+                                              'Jan', 'Feb', 'Mar', 'Apr',
+                                              'May', 'Jun', 'Jul', 'Aug',
+                                              'Sep', 'Oct', 'Nov', 'Dec'
+                                            ];
+                                            return '$h:$m $ampm • ${dt.day} ${months[dt.month - 1]}';
+                                          }(),
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w500,
+                                            color: AppTheme.subtitleColor
+                                                .withValues(alpha: 0.8),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
                                 onTap: () async {
