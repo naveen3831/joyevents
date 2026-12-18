@@ -141,7 +141,7 @@ class ApiService {
         case DioExceptionType.connectionError:
           return 'Unable to connect to the server. Please check your network or server IP configuration.';
         default:
-          return 'Something went wrong. Please try again.';
+          return 'Something went wrong (${error.response?.statusCode ?? error.type.name}). Please try again.';
       }
     }
     return error?.toString() ?? 'Something went wrong. Please try again.';

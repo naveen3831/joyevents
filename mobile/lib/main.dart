@@ -1,7 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -17,26 +16,20 @@ void main() async {
   // Initialize App Lifecycle & Battery Optimization Observer
   AppLifecycleService().initialize();
 
-  // Safely initialize Firebase Core & FCM Service
-  try {
-    await Firebase.initializeApp();
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    await FirebaseNotificationService().initialize();
-  } catch (e) {
-    debugPrint('[FIREBASE INIT WARNING] $e');
-  }
-  
-  // Preferred status bar overlay styling
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-    ),
-  );
-
   final authService = AuthService();
-  
+
   runApp(JoyEventsApp(authService: authService));
+
+  // Initialize Firebase Core & FCM Service asynchronously so UI never blocks
+  Future(() async {
+    try {
+      await Firebase.initializeApp();
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+      await FirebaseNotificationService().initialize();
+    } catch (e) {
+      debugPrint('[FIREBASE INIT WARNING] $e');
+    }
+  });
 }
 
 class JoyEventsApp extends StatefulWidget {

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../config/app_theme.dart';
@@ -48,7 +47,9 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _checkAuthSession() async {
     await Future.delayed(const Duration(milliseconds: 1400));
     if (mounted) {
-      await AuthService().init();
+      try {
+        await AuthService().init().timeout(const Duration(seconds: 3));
+      } catch (_) {}
     }
   }
 
@@ -67,11 +68,24 @@ class _SplashScreenState extends State<SplashScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SvgPicture.asset(
-                        'assets/images/eventoza_logo.svg',
-                        width: 210,
-                        height: 210,
-                        fit: BoxFit.contain,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(28),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          width: 120,
+                          height: 120,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'EVENTOZA',
+                        style: GoogleFonts.poppins(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.6,
+                          color: AppTheme.textColor,
+                        ),
                       ),
                       const SizedBox(height: 18),
                       Text(
