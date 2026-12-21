@@ -48,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen>
     await Future.delayed(const Duration(milliseconds: 1400));
     if (mounted) {
       try {
-        await AuthService().init().timeout(const Duration(seconds: 3));
+        await AuthService().init();
       } catch (_) {}
     }
   }

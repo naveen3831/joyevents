@@ -51,7 +51,7 @@ class AuthService extends ChangeNotifier {
     try {
       final token = await _storage.read(key: 'auth_token');
       if (token != null && token.isNotEmpty) {
-        final user = await getMe();
+        final user = await getMe().timeout(const Duration(seconds: 3));
         if (user != null && (user.isCustomer || user.isMerchant)) {
           _currentUser = user;
           _isGuest = false;

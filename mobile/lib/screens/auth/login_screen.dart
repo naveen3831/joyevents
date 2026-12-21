@@ -344,11 +344,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Logo & Branding (long press opens server config for dev/testing)
+                    // Logo & Branding
                     Center(
-                      child: GestureDetector(
-                        onLongPress: () => _showServerConfigModal(context),
-                        child: Column(
+                      child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             ClipRRect(
@@ -381,7 +379,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ],
                         ),
-                      ),
                     ),
                     const SizedBox(height: 20),
 
